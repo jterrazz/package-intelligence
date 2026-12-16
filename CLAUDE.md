@@ -18,7 +18,7 @@ The corpus is `docs/` + `README.md`, mapped by [`docs/README.md`](docs/README.md
 
 The manual is cut by its reader's need (`guides/`, `concepts/`, `reference/`), the shape every repository of the ecosystem keeps, and `typescript check` refuses a tree that breaks it (the Docs (layout) pass).
 
-One Claude Code skill routes into this corpus: [`skills/studio-intelligence/`](skills/studio-intelligence/SKILL.md).
+One Claude Code skill routes into this corpus: [`skills/package-intelligence/`](skills/package-intelligence/SKILL.md).
 
 ## Setup and commands
 
@@ -26,4 +26,4 @@ The gestures (`make install`, which is `npm ci` and never a plain `npm install` 
 
 ## Standing rule
 
-A rule moves with its catalogue row, its module test, its lint spec and its section of `docs/reference/lint-rules.md` ([Develop § A lint rule](docs/guides/develop.md#a-lint-rule)). A new or changed export reaches `README.md`, the relevant `docs/` page and the `skills/studio-intelligence/` skill in the same change ([Develop § What a change owes](docs/guides/develop.md#what-a-change-owes)).
+A rule moves with its catalogue row, its module test, its lint spec and its section of `docs/reference/lint-rules.md` ([Develop § A lint rule](docs/guides/develop.md#a-lint-rule)). A new or changed export reaches `README.md`, the relevant `docs/` page and the `skills/package-intelligence/` skill in the same change ([Develop § What a change owes](docs/guides/develop.md#what-a-change-owes)).
