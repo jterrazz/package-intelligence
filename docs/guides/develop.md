@@ -56,7 +56,7 @@ A rule ships with four pieces, in the folders the lint tree closes ([`@jterrazz/
 
 ## What a change owes
 
-A new or changed export reaches the root `README.md`, the page of this manual that owns it and the `skills/studio-intelligence/` skill in the same change: none of the three is generated, so nothing catches a stale one. A comment states the kind of thing the code cannot say (`invariant:`, `hazard:`, `outside:`, `value:`) or is not written; a public symbol keeps a one-line hover.
+A new or changed export reaches the root `README.md`, the page of this manual that owns it and the `skills/package-intelligence/` skill in the same change: none of the three is generated, so nothing catches a stale one. A comment states the kind of thing the code cannot say (`invariant:`, `hazard:`, `outside:`, `value:`) or is not written; a public symbol keeps a one-line hover.
 
 - Every export a consumer reaches passes through an entry: no deep import path is public API.
 - An observing middleware never changes what a generation answers: it reads and writes the span or the logger, and hands the call's result on as it came.
