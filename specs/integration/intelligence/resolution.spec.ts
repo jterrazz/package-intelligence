@@ -2,7 +2,7 @@ import { http, openai } from '@jterrazz/test/stubs';
 import { generateText } from 'ai';
 import { describe, expect, test, vi } from 'vitest';
 
-import { createIntelligence } from '../../../src/index.js';
+import { createGatewayProvider, createIntelligence } from '../../../src/index.js';
 import { GATEWAY_COMPLETIONS, OPENROUTER_COMPLETIONS, PROVIDERS } from '../__setup__/providers.js';
 import { integration } from '../integration.specification.js';
 
@@ -63,6 +63,50 @@ describe('resolution', () => {
 
         // Then - OpenRouter's answer
         expect(result.value).toMatch('Hello from OpenRouter');
+    });
+
+    test('a gateway reads its complete endpoint and bearer from the environment', async () => {
+        // Given - the connection supplied to this process
+        vi.stubEnv('OPENAI_BASE_URL', 'http://gateway.test/v1');
+        vi.stubEnv('OPENAI_API_KEY', 'env-key');
+        const result = await integration
+            .intercept({
+                request: http.post(GATEWAY_COMPLETIONS, {
+                    headers: { authorization: 'Bearer env-key' },
+                }),
+                required: true,
+                response: openai.reply('Connected'),
+            })
+            .call(async () => {
+                const intelligence = createIntelligence({
+                    agents: { summarizer: { model: 'primary-model', provider: 'gateway' } },
+                    providers: { gateway: { type: 'gateway' } },
+                });
+                const { text } = await generateText({
+                    model: intelligence.model('summarizer'),
+                    prompt: 'Say hello',
+                });
+                return text;
+            });
+
+        // Then - the gateway received the pair
+        expect(result.value).toMatch('Connected');
+    });
+
+    test('an incomplete environment names the missing gateway setting', async () => {
+        // Given - no endpoint, a blank one, then an endpoint without its key
+        vi.stubEnv('OPENAI_BASE_URL', undefined);
+        vi.stubEnv('OPENAI_API_KEY', undefined);
+        const missing = await integration.call(() => createGatewayProvider({}));
+        vi.stubEnv('OPENAI_BASE_URL', '   ');
+        const blank = await integration.call(() => createGatewayProvider({}));
+        vi.stubEnv('OPENAI_BASE_URL', 'http://gateway.test/v1');
+        const keyless = await integration.call(() => createGatewayProvider({}));
+
+        // Then - each refusal names the setting and the explicit option
+        expect(missing.error).toMatch('Set OPENAI_BASE_URL or pass baseURL to the gateway.');
+        expect(blank.error).toMatch('Set OPENAI_BASE_URL or pass baseURL to the gateway.');
+        expect(keyless.error).toMatch('Set OPENAI_API_KEY or pass apiKey to the gateway.');
     });
 
     test('a gateway named without a key is called with no token, whatever the process holds', async () => {

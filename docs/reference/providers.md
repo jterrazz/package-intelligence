@@ -37,14 +37,13 @@ The cost OpenRouter reports for a generation (`usage.cost` in its answer) is wha
 ```typescript
 import { createGatewayProvider } from '@jterrazz/intelligence';
 
-const gateway = createGatewayProvider({
-    apiKey: process.env.GATEWAY_API_KEY,
-    baseURL: 'https://gateway.example.com/v1',
-});
+const gateway = createGatewayProvider({});
 const model = gateway.model('some-model-id');
 ```
 
-A gateway is any endpoint speaking OpenAI's Chat Completions: every call is a `POST <baseURL>/chat/completions`, its key sent as `Authorization: Bearer <apiKey>`. A gateway declared without a key is called with a bearer that holds no token, never with the `OPENAI_API_KEY` the process may hold, which the OpenAI SDK would otherwise send. It goes through `openai.chat(id)`, never the bare callable, which targets the Responses API most gateways do not implement. Every model it returns is wrapped with two nets for structured output:
+Set `OPENAI_BASE_URL` to the complete base including `/v1` and `OPENAI_API_KEY` to the client key. Both `createGatewayProvider({})` and a provider declared as `{ type: 'gateway' }` read that pair. An incomplete environment stops resolution before any request. An explicit `apiKey` takes precedence.
+
+The provider posts to `<baseURL>/chat/completions`. Passing `baseURL` selects a separate endpoint. Pass its `apiKey` alongside it for bearer authentication. An explicit address alone sends an empty bearer to keep the environment key on its own endpoint. It goes through `openai.chat(id)`, never the bare callable, which targets the Responses API most gateways do not implement. Every model it returns is wrapped with two nets for structured output:
 
 - `createSchemaInstructionMiddleware` restates the JSON schema of a structured request in the last user message, because a gateway can drop the native `response_format` field when it translates the call to its own backend ([Middleware § Schema instruction](middleware.md#schema-instruction));
 - the AI SDK's `extractJsonMiddleware` strips the markdown fence a gateway may wrap JSON in, even when asked not to.
