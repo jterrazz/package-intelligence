@@ -63,6 +63,8 @@ const proxy = createGatewayProvider({ baseURL: 'https://proxy.example.com/v1' })
 const model = proxy.model('some-model-id');
 ```
 
+Use `{ type: 'gateway' }` or `createGatewayProvider({})` with `OPENAI_BASE_URL` (including `/v1`) and `OPENAI_API_KEY`. To select another endpoint, pass `baseURL` and its own `apiKey` together. An explicit address alone keeps the environment key private.
+
 `createGatewayProvider` targets `.chat()` (chat completions), not the Responses API, and every model is wrapped with the schema-instruction middleware (the JSON schema restated in the last user message, for a gateway that drops `response_format`) and `extractJsonMiddleware`, which strips the markdown fence a gateway may wrap JSON in.
 
 ## Middleware

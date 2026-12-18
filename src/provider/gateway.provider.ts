@@ -6,7 +6,7 @@ import { createSchemaInstructionMiddleware } from '../middleware/schema-instruct
 
 export type GatewayConfig = {
     /** Base URL of the gateway's chat-completions endpoint */
-    baseURL: string;
+    baseURL?: string;
     apiKey?: string;
 };
 
@@ -16,8 +16,17 @@ export type GatewayProvider = {
 
 /** A provider for any OpenAI-compatible chat-completions gateway, its models wrapped for structured output. */
 export function createGatewayProvider(config: GatewayConfig): GatewayProvider {
-    // hazard: with no key, @ai-sdk/openai falls back to OPENAI_API_KEY, which would hand the process's OpenAI key to the gateway.
-    const openai = createOpenAI({ apiKey: config.apiKey ?? '', baseURL: config.baseURL });
+    const baseURL = config.baseURL ?? process.env.OPENAI_BASE_URL;
+    if (baseURL === undefined || baseURL.trim() === '') {
+        throw new Error('Set OPENAI_BASE_URL or pass baseURL to the gateway.');
+    }
+    // hazard: an explicit address must never inherit a key intended for the environment's endpoint.
+    const apiKey =
+        config.apiKey ?? (config.baseURL === undefined ? process.env.OPENAI_API_KEY : '');
+    if (apiKey === undefined) {
+        throw new Error('Set OPENAI_API_KEY or pass apiKey to the gateway.');
+    }
+    const openai = createOpenAI({ apiKey, baseURL });
 
     return {
         model(id: string): LanguageModelV4 {
