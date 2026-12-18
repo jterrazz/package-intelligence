@@ -31,3 +31,4 @@ export {
     type GatewayConfig,
     type GatewayProvider,
 } from './provider/gateway.provider.js';
+export { retryInvalidOutput } from './model/retry-invalid-output.js';

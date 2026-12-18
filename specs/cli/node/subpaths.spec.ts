@@ -16,8 +16,8 @@ describe('subpaths', () => {
         // Then - each subpath names its reviewed API, the same under import and require
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toMatch(`
-            . (import): createAgentMiddleware, createCostMiddleware, createFallbackModel, createGatewayProvider, createIntelligence, createLoggingMiddleware, createOpenRouterProvider, createSchemaInstructionMiddleware
-            . (require): createAgentMiddleware, createCostMiddleware, createFallbackModel, createGatewayProvider, createIntelligence, createLoggingMiddleware, createOpenRouterProvider, createSchemaInstructionMiddleware
+            . (import): createAgentMiddleware, createCostMiddleware, createFallbackModel, createGatewayProvider, createIntelligence, createLoggingMiddleware, createOpenRouterProvider, createSchemaInstructionMiddleware, retryInvalidOutput
+            . (require): createAgentMiddleware, createCostMiddleware, createFallbackModel, createGatewayProvider, createIntelligence, createLoggingMiddleware, createOpenRouterProvider, createSchemaInstructionMiddleware, retryInvalidOutput
             ./config (import): intelligence
             ./formatting (import): cleanAiText, toSentenceCase
             ./formatting (require): cleanAiText, toSentenceCase

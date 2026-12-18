@@ -48,6 +48,8 @@ const { text } = await generateText({ model, prompt: 'Summarize this article...'
 
 Each agent has a `provider` (a key into `providers`) and a `model` (the technical model id, passed through to the provider as-is). `pricing` is keyed by `"<provider>/<model>"`. `intelligence.model(agentName)` builds each model lazily and caches it: calling it twice for the same agent returns the same instance.
 
+Gateway models send a simplified native schema and include the full contract in the prompt. With `Output.object`, the SDK validates the result against the original schema. Use `retryInvalidOutput(() => generateText(options))` for one extra attempt on an invalid answer.
+
 ## Documentation
 
 The manual lives in [`docs/`](docs/), mapped by [`docs/README.md`](docs/README.md):
