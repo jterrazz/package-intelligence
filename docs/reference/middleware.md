@@ -58,7 +58,11 @@ const middleware = createLoggingMiddleware({
 import { createSchemaInstructionMiddleware } from '@jterrazz/intelligence';
 ```
 
-For a structured request (a `json` response format), it appends an instruction to the last user message: answer JSON only, with no prose and no fence, and, when the format carries a schema, the schema itself. The last user message rather than a system one, because a gateway fronting a CLI agent buries an injected system message under its own persona. A prompt with no user message gets one. The native `responseFormat` stays as it was, so a backend that honours it still reads it; the instruction is the net beneath it. A text request is left untouched.
+For a structured request (a `json` response format), it appends an instruction to the last user message: answer JSON only, with no prose and no fence, and, when the format carries a schema, the schema itself. The last user message rather than a system one, because a gateway fronting a CLI agent buries an injected system message under its own persona. A prompt with no user message gets one. The native `responseFormat` carries the [subset Claude accepts](https://platform.claude.com/docs/en/build-with-claude/structured-outputs). Objects are closed, alternatives use `anyOf`, and the prompt retains the full schema including array, number and string bounds. The SDK checks the answer against the original schema. A text request is left untouched.
+
+## Invalid output
+
+Wrap a side-effect-free structured call in `retryInvalidOutput(() => generateText(options))` to try once more when the SDK raises `NoObjectGeneratedError`. A second invalid answer fails the call. Transport errors and provider rejections follow the SDK's own retry policy.
 
 ## Fallback
 

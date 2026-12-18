@@ -122,6 +122,8 @@ agents/_<subject>/<name>.prompt.ts  # sections shared across agents, in a folder
 
 Large agents may split their prompt across several `<name>-<section>.prompt.ts` files instead of one.
 
+Keep bounds in Zod. The gateway middleware simplifies the native schema and preserves the full contract in the prompt. Wrap the structured call in `retryInvalidOutput(() => generateText(options))` for one retry on an invalid answer.
+
 Hard rule: **no multi-line natural-language literal outside `*.prompt.ts`.** `run()` calls `generateText({ model, output: Output.object({ schema }), prompt: buildPrompt({...}) })` directly: no execution abstraction, the framework stays visible. The class does data shaping only (map/sort/filter/`JSON.stringify` down to flat records/values) and hands `buildPrompt` plain data, never assembled prose. `*.prompt.ts` holds all the prose and isn't limited to one export: a main `buildPrompt` plus section builders it calls internally (e.g. `buildHistorySection(articles: HistoryArticle[]): string`, returning `''` when `articles` is empty), each a pure `(data) => string` function.
 
 Rationale: the shape reference TypeScript AI codebases converge on, and it gives the contract between a prompt and its variables native typing. Enforced by `@jterrazz/intelligence/oxlint`:

@@ -1,11 +1,11 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Prompt } from '@ai-sdk/provider';
 import type { LanguageModelMiddleware } from 'ai';
 
-function buildInstruction(responseFormat: LanguageModelV4CallOptions['responseFormat']): string {
-    if (responseFormat?.type !== 'json') {
-        return '';
-    }
+import { gatewaySchema } from './gateway-schema.js';
 
+function buildInstruction(
+    responseFormat: Extract<LanguageModelV4CallOptions['responseFormat'], { type: 'json' }>,
+): string {
     const lines = ['You must respond with valid JSON only: no prose, no markdown code fences.'];
     if (responseFormat.schema) {
         lines.push(
@@ -60,14 +60,17 @@ export function createSchemaInstructionMiddleware(): LanguageModelMiddleware {
         // Stryker disable next-line StringLiteral: the AI SDK reads the version of a model, never of a middleware
         specificationVersion: 'v4',
         transformParams: async ({ params }) => {
-            const instruction = buildInstruction(params.responseFormat);
-            if (instruction === '') {
+            const { responseFormat } = params;
+            if (responseFormat?.type !== 'json') {
                 return params;
             }
 
             return {
                 ...params,
-                prompt: appendToLastUserMessage(params.prompt, instruction),
+                prompt: appendToLastUserMessage(params.prompt, buildInstruction(responseFormat)),
+                responseFormat: responseFormat.schema
+                    ? { ...responseFormat, schema: gatewaySchema(responseFormat.schema) }
+                    : responseFormat,
             };
         },
     };
