@@ -34,8 +34,8 @@ Four entries, one package, each built from the source the entry grammar names:
 For each agent, on its first `intelligence.model(agentName)`:
 
 1. the provider's model, from `createOpenRouterProvider` or `createGatewayProvider`, each provider built once and shared by the agents naming it;
-2. `createAgentMiddleware` names the AI SDK's inference span after the agent, with `gen_ai.agent.name`, so a backend reading that span alone (Langfuse) knows which agent generated;
-3. `createCostMiddleware` writes the generation's USD cost on the same span, with the agent's `pricing` entry, keyed `"<provider>/<model>"`;
+2. `createAgentMiddleware` names the AI SDK's inference span after the agent, with `gen_ai.agent.name`, so a reader can identify the agent from the inference span alone;
+3. `createCostMiddleware` writes the provider's cost in USD on the same span when available, otherwise estimating it from the agent's optional `pricing` entry for `"<provider>/<model>"`;
 4. when the agent names a `fallback`, `createFallbackModel` over the primary and the fallback, each built by steps 1 to 3;
 5. when the configuration carries a `logger`, `createLoggingMiddleware` around the whole.
 
