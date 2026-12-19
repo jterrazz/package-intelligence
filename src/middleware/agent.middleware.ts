@@ -4,11 +4,11 @@ import type { LanguageModelMiddleware } from 'ai';
 const AGENT_ATTRIBUTE = 'gen_ai.agent.name';
 
 export type AgentMiddlewareOptions = {
-    /** The agent this model serves, which becomes the generation's name in Langfuse */
+    /** The name of the agent that requested the generation. */
     agentName: string;
 };
 
-/** Names the AI SDK's inference span after the agent, the only span Langfuse reads a generation from. */
+/** Names the AI SDK's active inference span and records the agent on it. */
 export function createAgentMiddleware(options: AgentMiddlewareOptions): LanguageModelMiddleware {
     const { agentName } = options;
 
