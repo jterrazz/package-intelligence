@@ -10,8 +10,8 @@ describe('declarations', () => {
             .fixture(directory('./__fixtures__/consumer/'))
             .link('@jterrazz/intelligence', packed())
             .link('ai')
-            .link('typescript')
-            .exec('node_modules/typescript/bin/tsc -p .');
+            .link('tsrs')
+            .exec('node_modules/tsrs/bin/tsrs -p .');
 
         // Then - the factory, the middleware and the formatting type-check, a wrong config is refused where the consumer expects it, and the compiler reports nothing
         expect(result.stdout.text).toBe('');
