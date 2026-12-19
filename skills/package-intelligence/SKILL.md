@@ -72,8 +72,8 @@ Use `{ type: 'gateway' }` or `createGatewayProvider({})` with `OPENAI_BASE_URL` 
 ### Cost middleware
 
 ```typescript
-import { wrapLanguageModel } from 'ai';
 import { createCostMiddleware } from '@jterrazz/intelligence';
+import { wrapLanguageModel } from 'ai';
 
 const model = wrapLanguageModel({
     model: provider.model('google/gemini-2.5-flash-lite'),
