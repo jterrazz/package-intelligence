@@ -83,7 +83,7 @@ const model = wrapLanguageModel({
 });
 ```
 
-Resolution order: (1) actual provider cost (`providerMetadata.openrouter.usage.cost`) when > 0, else (2) `pricing` × token usage. Sets `gen_ai.usage.cost` on the inference span (the attribute Langfuse's OTel ingestion prioritizes); a stream is costed on its `finish` part.
+Resolution order: (1) actual provider cost (`providerMetadata.openrouter.usage.cost`) when > 0, else (2) `pricing` × token usage. Sets `gen_ai.usage.cost` on the inference span; a stream is costed on its `finish` part. The studio collector uses its model-specific fallback only when the cost is absent. Compare provider, cached and long-context cases before changing that boundary.
 
 ### Logging middleware
 
