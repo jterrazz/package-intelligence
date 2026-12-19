@@ -14,7 +14,7 @@ const model = wrapLanguageModel({
 });
 ```
 
-Renames the AI SDK's inference span after the agent and sets `gen_ai.agent.name` on it, from inside the provider call, where the AI SDK keeps that span active. Without it the span is named after the model, and the agent is named only on the parent `invoke_agent` span, which a backend ingesting the inference span alone (Langfuse) never reads. With no span active, as when no OpenTelemetry SDK is registered, it does nothing.
+Renames the AI SDK's inference span after the agent and sets `gen_ai.agent.name` on it, from inside the provider call, where the AI SDK keeps that span active. Without it the span is named after the model, and the agent is named only on the parent `invoke_agent` span, which a reader of the inference span alone cannot see. With no span active, as when no OpenTelemetry SDK is registered, it does nothing.
 
 ## Cost
 
@@ -24,11 +24,13 @@ import { createCostMiddleware } from '@jterrazz/intelligence';
 const middleware = createCostMiddleware({ pricing: { input: 0.1, output: 0.4 } });
 ```
 
-Writes the generation's cost in USD as `gen_ai.usage.cost` on the inference span, which Langfuse reads before any price of its own catalogue:
+Writes the generation's cost in USD as `gen_ai.usage.cost` on the inference span. The middleware checks the following sources in order.
 
 1. the cost the provider reported, `providerMetadata.openrouter.usage.cost`, when it is a number above zero;
 2. else, with `pricing` (USD per million tokens), the usage priced: `(input × pricing.input + output × pricing.output) / 1 000 000`;
-3. else nothing, and the backend prices the generation itself from the model id.
+3. otherwise the span has no cost attribute. A collector can estimate it if it knows the model's rates.
+
+The simple estimate uses total input and output tokens. It cannot distinguish cache reads, cache writes or volume tiers. A collector that handles those cases should only fill a missing cost. Supply a flat price for a model only when that approximation is intentional.
 
 A stream is costed on its `finish` part, which carries the usage: the span is taken when the call starts, since the AI SDK ends it with that part, outside the call's context.
 
