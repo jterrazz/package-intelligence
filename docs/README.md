@@ -1,29 +1,34 @@
-# The manual of @jterrazz/intelligence
+# Documentation map
 
-A thin composition layer over AI SDK v7: provider factories, cost, fallback and logging middleware, a config-driven factory that wires them, the text utilities of `./formatting`, and the `intelligence()` preset that holds a consumer's agents to their convention. What the package is and how a consumer starts is the repository's README; this page lists every page of the manual, by what the reader came to do.
+Every page of the manual, by what you came to do. New here? The [README](../README.md) says
+what the package is, in one screen.
 
-## Guides
+## Start
 
-| Page                         | Answers                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------- |
-| [Develop](guides/develop.md) | Changing the package: the declaration, the gestures, where a new file goes, what it owes      |
-| [Test](guides/test.md)       | Proving a change: the specs, the declared providers, the tarball, the lint rules, the mutants |
-| [Release](guides/release.md) | How the package is published, and who cuts a release                                          |
+- [Your first agent](start/first-agent.md): configure one, watch its spare model take over,
+  and see what a call cost.
 
-## Concepts
+## Understand
 
-| Page                                     | Answers                                                                                     |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [Architecture](concepts/architecture.md) | The building blocks, what `createIntelligence` wires, the entries, and the agent convention |
+- [Architecture](concepts/architecture.md): follow one call from your code to the answer.
+- [Agents and prompts](concepts/agents.md): why a prompt has its own file, and how a tool
+  keeps it there.
 
-## Reference
+## Look up
 
-| Page                                  | Answers                                                                         |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| [Providers](reference/providers.md)   | The OpenRouter and gateway providers: what each sends, and what wraps its model |
-| [Middleware](reference/middleware.md) | The agent, cost, logging and schema-instruction middleware, and the fallback    |
-| [Lint rules](reference/lint-rules.md) | The `intelligence()` preset and every rule it holds a consumer to               |
+- [Providers](reference/providers.md): OpenRouter and your own gateway, with every option.
+- [Middleware](reference/middleware.md): the agent's name, the cost, the logs, structured
+  answers and the fallback.
+- [Formatting](reference/formatting.md): what is cleaned out of a model's text.
+- [Lint rules](reference/lint-rules.md): the six rules that hold the agent layout.
+
+## Change the package
+
+- [Develop](guides/develop.md): set it up, and find where a new file goes.
+- [Test](guides/test.md): how a change is proved without calling a paid model.
+- [Release](guides/release.md): what publishes a version.
 
 ## Decisions
 
-The records of decisions this package alone took are in [`decisions/`](decisions/), numbered in the order they were taken, the mold `_template.md` beside them. A decision spanning several repositories is recorded by the corpus that spans them.
+- [Bare AI SDK, OpenTelemetry only, prompts are code](decisions/001-v6-bare-ai-sdk-otel-only-prompts-are-code.md):
+  why the package does so little.

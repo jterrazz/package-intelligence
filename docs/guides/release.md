@@ -1,31 +1,47 @@
 # Release
 
-This repository ships one thing: the npm package `@jterrazz/intelligence`, published to the public registry (`publishConfig.registry` in `package.json`). There is no service, no image and no infrastructure of its own: releasing it is the whole of shipping it, and this guide is how it is cut and who cuts it.
+Publishing takes one gesture: the maintainer creates a GitHub Release. The npm package
+`@jterrazz/intelligence` is all this repository ships.
 
-## What ships
+## A merge publishes nothing
 
-`files: ["dist"]`: the build of the four entries ([Architecture](../concepts/architecture.md#the-building-blocks)), their declarations and source maps, beside `package.json`, the README and the license. `src/`, `lint/`, `specs/`, `docs/` and `scripts/` never leave the repository. The `cli` specs install exactly that tarball in a consumer's project ([Test](test.md#the-specs)).
+`check.yaml` runs on every pull request and every push to `main`: build, lint, tests and mutation. A green `main`
+could be published. It is not, so you can merge without an app noticing.
 
-## What a merge to `main` does
+## Publish a version
 
-Nothing that reaches a consumer. `.github/workflows/check.yaml` runs on every push and pull request to `main` and calls the shared `studio-actions` check workflow: build, lint, test, mutation. A green `main` is a publishable tree, not a published one.
+These steps are the maintainer's.
 
-## What publishes
+1. **Merge the change**, and wait for `main` to be green.
+2. **Raise `version`** in `package.json` and the lockfile, on `main`.
+3. **Rehearse it.** This runs the checks on Linux, as the release will. It needs Docker.
 
-`.github/workflows/publish.yaml` fires on `release: created` and calls the shared `publish-npm.yaml` workflow with npm provenance (`id-token: write`). Exactly one gesture publishes, and a human makes it: cutting a GitHub Release.
+    ```sh
+    make rehearse
+    ```
 
-1. the change merges to `main` and validates green;
-2. the owner bumps `version` in `package.json` (and the lockfile) on `main`;
-3. `make rehearse` runs the gate on that commit as the runner will, on Linux ([A rehearsal on Linux](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/commands.md#a-rehearsal-on-linux)), and exits 0;
-4. the owner tags `vX.Y.Z` and creates the GitHub Release;
-5. the workflow builds and publishes the package to npm.
+    It exits 0. [A rehearsal on Linux](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/commands.md#a-rehearsal-on-linux)
+    says what it covers.
 
-A contributor never bumps the version inside a feature branch: two branches in flight would both claim the same number.
+4. **Tag it** `vX.Y.Z`, and create the GitHub Release from the tag.
 
-## How a consumer takes it
+`publish.yaml` then builds the package and publishes it to npm with provenance, a public record of which commit
+built it.
 
-A consumer installs `@jterrazz/intelligence` beside `ai`, and a repository on the `@jterrazz` toolchain lists `intelligence()` in its `studio.config.ts`. A bump is an ordinary dependency update; a renamed rule, a narrowed type or an entry dropped is a major, recorded in the release notes.
+Never raise the version in a feature branch. Two branches open at once would claim the same number.
 
-## Related
+## When a release is a major
 
-- [Test](test.md): what the validation runs before a release is possible.
+When an app that upgrades has something to change: an import removed, a type made narrower, or a lint rule
+renamed. Say so in the release notes, since that is where people look before upgrading.
+
+## What is in the package
+
+The compiled `dist/` with its types, `package.json`, the README and the license. The sources, tests and this
+manual stay here.
+
+## Next
+
+- [Test](test.md) details what runs before a release.
+- [Architecture](../concepts/architecture.md#four-imports-so-you-carry-only-what-you-use) lists the imports a release
+  must keep.

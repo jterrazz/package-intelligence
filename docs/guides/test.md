@@ -1,71 +1,94 @@
 # Test
 
-What proves a change here is a specification of what a consumer meets: the factory, the providers and the middleware called against declared providers, the rules run by the real oxlint over a tree, and the tarball `npm pack` writes installed in a consumer's project. Module tests are kept for a pure algorithm and for a rule's visitor on snippets.
+Prove your change without paying for a model. The real provider clients run, and a fake server answers them
+in the provider's own format.
 
-```bash
-make test       # builds, then typescript test: the specs and module tests the change reaches, none on a proven tree
-make mutation   # the zero-survivor verdict over the change
-npm run docs    # rewrites the rule catalogue the chapter test compares
+```sh
+make test
 ```
 
-## The specs
+After an edit, use `make test` or run `make build` first: the lint and packaging specs read the last build.
 
-**`specs/integration/`** calls the package through its source entries on a runner with no services: what earns the folder is the outside world the calls meet (the gateway and OpenRouter, declared as stubs over HTTP) and the goldens. No provider SDK is doubled: each call leaves through the real `@ai-sdk/openai` or `@openrouter/ai-sdk-provider` client, and a stub answers it in the provider's wire format.
+## Three kinds of specs
 
-| Spec                                        | Proves                                                                                                                                                                                                                                                                                               |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `intelligence/resolution.spec.ts`           | an agent answers through its provider, under its model id and its credentials; OpenRouter's attribution headers, and none without metadata; a keyless gateway gets no token; an undeclared agent or provider is refused, naming what exists; one model per agent; an answer on a host with no tracer |
-| `intelligence/fallback.spec.ts`             | a `500`, a `429` on a stream and an unreachable primary hand the call to the fallback, the switch logged; a `400` reaches the caller and the fallback is never called                                                                                                                                |
-| `intelligence/telemetry.spec.ts`            | the inference span renamed after the agent, its cost from the pricing, from OpenRouter's report, from the pricing again when OpenRouter reports zero, and none when nothing prices it; a stream costed from its last chunk's usage; the logger's events                                              |
-| `intelligence/structured-output.spec.ts`    | a gateway asked for an object is told the schema in the prompt, and its fenced JSON is read as the object                                                                                                                                                                                            |
-| `schema-instruction/prompt.spec.ts`         | where the instruction lands in each shape of prompt, read back from what OpenRouter received; a text request sent as written                                                                                                                                                                         |
-| `logging/include.spec.ts`, `errors.spec.ts` | what each `include` option adds or removes, the answer's text logged without its reasoning, and a refused generation or stream logged as an error before it reaches the caller, on a clock that stands still, so every duration logged is zero                                                       |
-| `formatting/to-sentence-case.spec.ts`       | one table of titles, each against its golden under `__expected__/`                                                                                                                                                                                                                                   |
+| Folder               | It runs                                                      | It proves                                 |
+| -------------------- | ------------------------------------------------------------ | ----------------------------------------- |
+| `specs/integration/` | The factory, providers and layers, against fake providers    | What an app gets from a call              |
+| `specs/lint/`        | The real linter over a small project per rule                | What each rule reports, word for word     |
+| `specs/cli/`         | `node` in an empty project with the packed package installed | The four imports load, and the types hold |
 
-`telemetry.spec.ts` registers an OpenTelemetry tracer whose spans stay in memory, and reads what this package wrote on them; no other spec file registers one, which is what proves a host with no tracer is served. `__setup__/providers.ts` names the two providers' addresses and a configuration declaring both, and `__setup__/logger.ts` a logger that keeps what it is told. A stub filter is the assertion: a request without the model id, the key or the header a stub names matches nothing, and a `required` stub nobody called fails the chain.
+Start with the first. It holds:
 
-The sentence-case answers are decided by data (the generated preserved terms and the Hunspell dictionaries), so `npm run generate:terms` can move a golden: read the diff, and record it with `TEST_UPDATE=1 npx vitest --run --project integration` when it is the answer you meant.
+| Spec                                        | Proves                                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `intelligence/resolution.spec.ts`           | Each agent reaches its provider, with its model and key, and a wrong name is refused |
+| `intelligence/fallback.spec.ts`             | A `500`, a `429` or a dead network goes to the spare. A `400` does not               |
+| `intelligence/telemetry.spec.ts`            | The trace's name, the cost from each source, the logger's events                     |
+| `intelligence/structured-output.spec.ts`    | A gateway is told the schema, and its fenced JSON is read                            |
+| `intelligence/validation.spec.ts`           | A bad answer is tried once more, and only once                                       |
+| `schema-instruction/prompt.spec.ts`         | Where the instruction lands in each shape of prompt                                  |
+| `logging/include.spec.ts`, `errors.spec.ts` | What each option logs, and that a failure is logged and still thrown                 |
+| `formatting/to-sentence-case.spec.ts`       | A table of titles, each with its expected result                                     |
 
-**`specs/lint/`** runs the real oxlint with the built plugin (`dist/oxlint.js`) over a tree each spec lays down, and compares the whole report: one folder per rule, its violation tree beside it, and `conventional-project/`, an agent project laid out by the convention, which every rule passes.
+## A fake provider is the assertion
 
-**`specs/cli/`** runs `node` in a consumer's project (`node/__fixtures__/consumer/`) with the packed package installed by `.link('@jterrazz/intelligence', packed())`:
+A fake answers only the request it describes. Ask for the header `Bearer gateway-key`, and a call with another
+key gets no answer, so the test fails. Mark it `required`, and it also fails if nobody calls it.
 
-| Spec                        | Proves                                                                                                                       |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `node/subpaths.spec.ts`     | each of the four entries loads from the tarball under every condition it declares, naming its reviewed API                   |
-| `node/declarations.spec.ts` | a consumer's configuration and middleware compile against the shipped `.d.ts`, and an unknown provider type is refused there |
+The addresses of both fakes are in `specs/integration/__setup__/providers.ts`, and a logger that remembers
+everything is in `logger.ts` beside it.
 
-The lint and packaging specs read `dist/`: `make test` builds first, but a spec run on its own straight after an edit reads the previous build, so run `make build` before it.
+The provider clients are never replaced. Earlier tests did replace them, and hid two bugs: a stream was never
+priced, and a gateway without a key failed every call, or would have received the key of another service.
 
-## Module tests
+## Accept a new expected title
 
-| Test                                                    | Holds                                                                                         |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `src/formatting/__tests__/clean-ai-text.test.ts`        | one table of what `cleanAiText` removes and normalizes, with each option                      |
-| `lint/consumer/rules/<family>/__tests__/<rule>.test.ts` | each rule's visitor on snippets, through `ruleTester()`: every finding at its line and column |
-| `lint/consumer/rules/__tests__/plugin.test.ts`          | the plugin registers one rule per catalogue row, each carrying its row                        |
-| `lint/consumer/rulebook/__tests__/preset.test.ts`       | the preset, whole: the plugin by its published subpath, every rule on at `error`              |
-| `lint/self/corpus/__tests__/catalogue.test.ts`          | the chapter holds the catalogue as the rows write it, and every lesson's anchor is in it      |
+The names kept by `toSentenceCase` come from dictionaries, so an upgrade can change a result. Read the
+difference first. If it is what you want:
 
-## What earns a test
+```sh
+TEST_UPDATE=1 npx vitest --run --project integration
+```
 
-A behaviour a consumer relies on is specified through the surface the consumer meets. A module test is kept only for a pure algorithm whose edges are cheaper at its own level, or for a failure no consumer's call can provoke honestly. The module tests of the factory, the middleware and the fallback model drove doubles of the provider SDKs (`vi.mock` of `@ai-sdk/openai` and `@openrouter/ai-sdk-provider`, spies on the active span) and were replaced by the specs above, which met two defects the doubles hid: a stream was never costed, and a keyless gateway failed every call, or would have sent the process's `OPENAI_API_KEY` to the gateway.
+## When you may write a smaller test
 
-## What no spec proves
+For a pure function with many edge cases, or a failure no caller can provoke. These exist:
 
-No suite reaches a live provider: the stubs state what the gateway and OpenRouter answer, and nothing runs them against the real services. A change of a provider's wire format shows in production, not here.
+| Test                                                    | Holds                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| `src/formatting/__tests__/clean-ai-text.test.ts`        | What is removed or replaced, with each option                       |
+| `src/middleware/__tests__/gateway-schema.test.ts`       | How a schema is simplified for a gateway                            |
+| `lint/consumer/rules/<family>/__tests__/<name>.test.ts` | Each rule on snippets, with line and column                         |
+| `lint/consumer/rules/__tests__/plugin.test.ts`          | One rule per description, and one description per rule              |
+| `lint/consumer/rulebook/__tests__/preset.test.ts`       | Every rule is on, as an error                                       |
+| `lint/self/corpus/__tests__/catalogue.test.ts`          | The table in [Lint rules](../reference/lint-rules.md) is up to date |
 
-## Mutation
+## What no test proves
 
-`make mutation` runs `typescript mutation`: Stryker mutates the lines a change touched, and the whole suite runs against each mutant. A mutant that a test runs and none detects fails the gate. With nothing uncommitted on a branch it measures `merge-base..HEAD` (the last commit alone on the default branch) and prints that range in its verdict; `--since <commit>` names another base ([Quality checks § Mutation](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#mutation)). Every source is measured with `--mutate`, its ranges comma-separated:
+Nothing here calls the real OpenRouter or a real gateway. If one changes its format, you learn it in
+production.
 
-```bash
+## When a planted fault survives
+
+`make mutation` changes your lines on purpose and runs the tests on each change. A fault no test notices fails
+the check: add the missing case. It covers your uncommitted changes, or your whole branch when there are none
+(on `main`, the last commit).
+To name another start:
+
+```sh
+npx typescript mutation --since <commit>
+```
+
+To measure every source line:
+
+```sh
 npx typescript mutation --mutate "$(git ls-files src lint/consumer lint/kit lint/index.*.ts | grep -E '\.ts$' | grep -v -e __tests__ -e generated | sed 's/$/:1-400/' | paste -sd, -)"
 ```
 
-Over every source, the suite detects every mutant it runs. A mutant no change of behaviour can tell apart (a cache, a version string the AI SDK never reads, the narrowing TypeScript needs) carries a `Stryker disable` directive stating why, beside the line.
+If a fault truly changes nothing, such as a cache removed, say why on the line above with
+`// Stryker disable next-line`.
 
-## Related
+## Next
 
-- [Develop](develop.md): the gestures, and where a new file goes.
-- [Providers](../reference/providers.md): what each provider sends, which the stubs declare.
+- [Develop](develop.md) says where the code of your change goes.
+- [Providers](../reference/providers.md) describes the requests the fakes expect.
