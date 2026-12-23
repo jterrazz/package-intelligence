@@ -1,55 +1,86 @@
 # Providers
 
-`src/provider/` turns a service address and a technical model id into an AI SDK `LanguageModelV4`, the model [Architecture](../concepts/architecture.md#what-createintelligence-wires) composes further with middleware. Two providers ship. In a configuration handed to `createIntelligence` each is a `providers` entry whose `type` names it; called directly, each is a factory whose `model(id)` returns the model.
+The two services this package can call, with every option and what each sends. Use one inside
+`createIntelligence` with its `type`, or alone through its factory: `model(id)` gives an AI SDK model.
+
+| Your models are behind                            | Use          |
+| ------------------------------------------------- | ------------ |
+| [OpenRouter](https://openrouter.ai)               | `openrouter` |
+| Any address that speaks OpenAI's chat completions | `gateway`    |
 
 ## OpenRouter
 
-```typescript
+```ts
 import { createOpenRouterProvider } from '@jterrazz/intelligence';
 
 const openrouter = createOpenRouterProvider({
-    apiKey: process.env.OPENROUTER_API_KEY,
-    metadata: { application: 'my-app', website: 'https://example.com' },
+    apiKey: process.env.OPENROUTER_API_KEY ?? '',
+    metadata: {
+        application: 'my-app',
+        website: 'https://example.com',
+    },
 });
-const model = openrouter.model('anthropic/claude-sonnet-4-20250514');
+const model = openrouter.model('google/gemini-2.5-flash-lite');
 ```
 
-| Config                 | Sent as                                                          |
-| ---------------------- | ---------------------------------------------------------------- |
-| `apiKey`               | `Authorization: Bearer <apiKey>`                                 |
-| `metadata.application` | `X-OpenRouter-Title`, the name OpenRouter's dashboard attributes |
-| `metadata.website`     | `HTTP-Referer`, the address it attributes                        |
+| Option                 | Sent as                          | What for                                 |
+| ---------------------- | -------------------------------- | ---------------------------------------- |
+| `apiKey`               | `Authorization: Bearer <apiKey>` | Required                                 |
+| `metadata.application` | `X-OpenRouter-Title`             | Names your app in OpenRouter's dashboard |
+| `metadata.website`     | `HTTP-Referer`                   | The address shown beside it              |
 
-Every call is a `POST https://openrouter.ai/api/v1/chat/completions` carrying the model id as written. A per-call option (reasoning effort, maximum tokens) goes through `providerOptions` at the call site, where AI SDK v7 reads it:
+Each call is a `POST` to `https://openrouter.ai/api/v1/chat/completions`, with the model's name as
+you wrote it. OpenRouter answers with the real cost, which the
+[cost layer](middleware.md#cost) records.
 
-```typescript
+Options of a single call, such as the reasoning effort, go in the call:
+
+```ts
 await generateText({
     model,
     prompt: 'Hello!',
-    providerOptions: { openrouter: { reasoning: { effort: 'high' } } },
+    providerOptions: {
+        openrouter: { reasoning: { effort: 'high' } },
+    },
 });
 ```
 
-The cost OpenRouter reports for a generation (`usage.cost` in its answer) is what the cost middleware writes on the span, before any estimate ([Middleware § Cost](middleware.md#cost)). `createOpenRouterProvider` wraps `@openrouter/ai-sdk-provider`'s `createOpenRouter`, so a consumer imports one factory per provider kind rather than the third-party SDKs, and the kind stays a value a configuration can switch on.
-
 ## Gateway
 
-```typescript
+For a proxy, a local server or a company gateway:
+
+```ts
 import { createGatewayProvider } from '@jterrazz/intelligence';
 
-const gateway = createGatewayProvider({});
+const gateway = createGatewayProvider({
+    baseURL: 'https://gateway.example.com/v1',
+    apiKey: process.env.GATEWAY_KEY,
+});
 const model = gateway.model('some-model-id');
 ```
 
-Set `OPENAI_BASE_URL` to the complete base including `/v1` and `OPENAI_API_KEY` to the client key. Both `createGatewayProvider({})` and a provider declared as `{ type: 'gateway' }` read that pair. An incomplete environment stops resolution before any request. An explicit `apiKey` takes precedence.
+Each call is a `POST` to `<baseURL>/chat/completions`. It never uses OpenAI's newer Responses API,
+which most gateways do not have.
 
-The provider posts to `<baseURL>/chat/completions`. Passing `baseURL` selects a separate endpoint. Pass its `apiKey` alongside it for bearer authentication. An explicit address alone sends an empty bearer to keep the environment key on its own endpoint. It goes through `openai.chat(id)`, never the bare callable, which targets the Responses API most gateways do not implement. Every model it returns is wrapped with two nets for structured output:
+### Where the address and the key come from
 
-- `createSchemaInstructionMiddleware` restates the JSON schema of a structured request in the last user message, because a gateway can drop the native `response_format` field when it translates the call to its own backend ([Middleware § Schema instruction](middleware.md#schema-instruction));
-- the AI SDK's `extractJsonMiddleware` strips the markdown fence a gateway may wrap JSON in, even when asked not to.
+| You give               | Address           | Key                             |
+| ---------------------- | ----------------- | ------------------------------- |
+| Nothing                | `OPENAI_BASE_URL` | `OPENAI_API_KEY`                |
+| `apiKey` alone         | `OPENAI_BASE_URL` | Yours                           |
+| `baseURL` and `apiKey` | Yours             | Yours                           |
+| `baseURL` alone        | Yours             | None: an empty `Bearer` is sent |
 
-A gateway takes no `metadata`: it speaks a generic protocol, with no vendor dashboard to attribute to.
+The last row protects you. A key meant for one address is never sent to another. Include `/v1` in the
+address. If one is missing, the error names it before any request:
 
-## Related
+```text
+Set OPENAI_BASE_URL or pass baseURL
+to the gateway.
+```
 
-- [Middleware](middleware.md): what wraps a provider's model once `createIntelligence` resolves it.
+### Structured answers through a gateway
+
+Many gateways drop the part of the request that asks for JSON, or wrap the JSON in a code fence. So
+every gateway model has two safety nets: the schema is
+[repeated in the prompt](middleware.md#schema-instruction), and a fence around the answer is removed.

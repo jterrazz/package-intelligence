@@ -1,68 +1,89 @@
 # Develop
 
-How a change to this package is made: the declaration every config follows, the gestures, where a new file goes, and what a change owes. What the package is made of is [Architecture](../concepts/architecture.md).
+Set the package up, change it and prove the change. No test calls a real provider, so you need no
+key. You need Node 24 or later and `make`.
 
-## The declaration
+## See it work
 
-`@jterrazz/typescript` supplies the whole toolchain (build, type-check, lint, format, unused code, mutation) from one devDependency, and `studio.config.ts` says what this package is: a `library` on `node`, held to `@jterrazz/test`'s preset and to its own, `intelligence()`, loaded from its build by `ownPresets`. Every other config follows from that file:
+```sh
+make install
+make test
+```
 
-- `oxlint.config.ts`, `oxfmt.config.ts`, `tsconfig.json` and `vitest.config.ts` are the one-line derivations `typescript fix` writes and `typescript check` refuses to see edited;
-- knip, the build and Stryker are configured by the commands that run them, from the declaration and the manifest;
-- the four entries are read off `package.json#exports` and built from the sources the entry grammar names: `src/index.ts`, `src/index.formatting.ts`, `lint/index.config.ts`, `lint/index.oxlint.ts`.
+| Command                  | Does                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `make install`           | `npm ci`, once per lockfile. It never rewrites the lockfile                  |
+| `make build`             | Compiles the four imports into `dist/`                                       |
+| `make lint`              | Builds, then runs every quality check                                        |
+| `make fix`               | Builds, then repairs what a tool can repair, and the derived configs         |
+| `make test`              | Builds, then runs the tests ([Test](test.md))                                |
+| `make mutation`          | Breaks the lines you changed on purpose, and expects a test to fail          |
+| `make check`             | `lint`, `test`, then `mutation`. Run it before a commit                      |
+| `npm run docs`           | Rewrites the table of [Lint rules](../reference/lint-rules.md) from the code |
+| `npm run generate:terms` | Rewrites the [list of names](#the-list-of-names) kept by `toSentenceCase`    |
 
-Every exception the package takes to the standard is declared in [`studio.config.ts`](../../studio.config.ts), each with its reason beside it: the roots beside the spine, the dependencies knip cannot see used, and the oxlint overrides. No debt is recorded: there is no `.studio/` ledger. The package holds itself to its own preset, so its rules judge this tree too.
-
-## The gestures
-
-| Gesture                  | Runs                                                                                                            |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `make install`           | `npm ci`, once per change of the lockfile                                                                       |
-| `make build`             | `typescript build`: the four entries, into `dist/`                                                              |
-| `make lint`              | `typescript check`, every pass, after a build: its own preset loads from `dist/`, and the Publish pass reads it |
-| `make fix`               | `typescript fix`, after a build: the derived files, the formatter, the fixable findings                         |
-| `make test`              | the specs and module tests, after a build: the lint and packaging specs read `dist/` ([Test](test.md))          |
-| `make mutation`          | `typescript mutation`: the zero-survivor verdict over the change ([Test](test.md#mutation))                     |
-| `make check`             | `make lint`, `make test`, then `make mutation`: the gate before a commit                                        |
-| `npm run docs`           | rewrites the rule catalogue of [Lint rules](../reference/lint-rules.md) from the catalogue's rows               |
-| `npm run generate:terms` | rewrites `src/formatting/preserved-terms.generated.ts` ([below](#the-preserved-terms-generator))                |
-
-Build, test and lint output lands under `.artifacts/`, which `.gitignore` ignores whole; `dist/` is the published product, not an artefact.
+They build first because the package checks itself with its own lint rules, loaded from `dist/`. Reports
+land in `.artifacts/`, which git ignores.
 
 ## Where a new file goes
 
-| Adding                           | Goes in                                                                                                                                                                                                    |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a provider                       | `src/provider/<name>.provider.ts`, exported from `src/index.ts`; its config joins the `ProviderConfig` union, and `createProvider` in `src/factory/create-intelligence.ts` gains the branch for its `type` |
-| a middleware                     | `src/middleware/<name>.middleware.ts`, exported from `src/index.ts`                                                                                                                                        |
-| a text utility                   | `src/formatting/<name>.ts`, exported from `src/index.formatting.ts`, never importing `ai`                                                                                                                  |
-| a lint rule                      | [below](#a-lint-rule)                                                                                                                                                                                      |
-| a behaviour a consumer relies on | a spec under `specs/integration/<subject>/` ([Test](test.md))                                                                                                                                              |
-| a module test                    | `<folder>/__tests__/<module>.test.ts`, kept only on the criteria [Test](test.md#what-earns-a-test) names                                                                                                   |
+| You add              | It goes in                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| A provider           | `src/provider/<name>.provider.ts`                                                          |
+| A middleware         | `src/middleware/<name>.middleware.ts`                                                      |
+| A text utility       | `src/formatting/<name>.ts`, exported from `src/index.formatting.ts`                        |
+| A lint rule          | [Four places](#a-lint-rule)                                                                |
+| Proof of a behaviour | `specs/integration/<subject>/`                                                             |
+| A test of one module | `<folder>/__tests__/<module>.test.ts`, [rarely](test.md#when-you-may-write-a-smaller-test) |
 
-### A lint rule
+Export a provider or a middleware from `src/index.ts`. A provider also joins the `ProviderConfig` type and
+`createProvider`, both in `src/factory/create-intelligence.ts`.
 
-A rule ships with four pieces, in the folders the lint tree closes ([`@jterrazz/typescript`'s lint tree](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#the-lint-tree)):
+## Three promises a change keeps
 
-1. its row in `lint/consumer/catalogue/manifest.ts` (`name`, `family`, `sentence`, `why`, `fix`), its family one of `families.ts`;
-2. the rule, `lint/consumer/rules/<family>/<name>.ts`, written with `defineRule` of `@jterrazz/typescript/rules` from that row, and registered in `lint/consumer/rules/plugin.ts`; the preset turns it on from the catalogue, at `error`;
-3. its module test, `lint/consumer/rules/<family>/__tests__/<name>.test.ts`: `ruleTester()` of `@jterrazz/test` over snippets, every finding at its line and column;
-4. its lint spec, `specs/lint/<name>/<aspect>.spec.ts`, over a tree that breaks it; then `npm run docs` writes its row into [Lint rules](../reference/lint-rules.md), the anchor every finding's `read` names.
+- **Watching changes nothing.** The agent, cost and logging layers pass the answer on as it came. An app
+  must not behave differently because it is measured.
+- **Formatting never imports `ai`.** An app that only cleans text should not install a whole SDK.
+- **What is public is exported.** Nobody imports a file from inside the package, so you stay free to move it.
 
-`lint/consumer/rules/__tests__/plugin.test.ts` refuses a row with no rule and a rule with no row; `lint/self/corpus/__tests__/catalogue.test.ts` refuses a chapter the rows would write otherwise, or a lesson whose anchor the chapter lacks. `lint/self/` is the repository's own, which no entry reaches: `chapters.cli.ts`, which `npm run docs` runs, the projection it writes in `corpus/`, and no rule (a rule that judges only this repository would sit there).
+A new export is documented in the same change, by hand, in three places: the [README](../../README.md) if a
+newcomer meets it, its page in this manual, and `skills/package-intelligence/`. Nothing warns you about a
+stale one.
 
-## The preserved-terms generator
+A public name keeps a one-line description. Other comments are rare, and say their kind: `invariant:`,
+`hazard:`, `outside:` or `value:`.
 
-`npm run generate:terms` runs `scripts/generate-preserved-terms.ts` and formats what it writes: `src/formatting/preserved-terms.generated.ts`, the proper nouns `toSentenceCase` keeps, from three cspell dictionaries, minus every term `dictionary-en` holds as a lowercase word. Rerun it when one of those devDependencies moves; the file is committed, so a change of answer is a diff a reviewer reads, and the sentence-case goldens show what it changed ([Test](test.md)).
+## A lint rule
 
-## What a change owes
+A rule has four pieces, and tests refuse one without the others:
 
-A new or changed export reaches the root `README.md`, the page of this manual that owns it and the `skills/package-intelligence/` skill in the same change: none of the three is generated, so nothing catches a stale one. A comment states the kind of thing the code cannot say (`invariant:`, `hazard:`, `outside:`, `value:`) or is not written; a public symbol keeps a one-line hover.
+1. **Its description**, a row in `lint/consumer/catalogue/manifest.ts`: `name`, `family`, `sentence`, `why`,
+   `fix`. The family is one of `families.ts`.
+2. **Its code**, `lint/consumer/rules/<family>/<name>.ts`, written with `defineRule`, and registered in
+   `lint/consumer/rules/plugin.ts`. The preset turns it on by itself.
+3. **Its test on snippets**, `lint/consumer/rules/<family>/__tests__/<name>.test.ts`, with every finding at its
+   line and column.
+4. **Its test on a real tree**, `specs/lint/<name>/<aspect>.spec.ts`.
 
-- Every export a consumer reaches passes through an entry: no deep import path is public API.
-- An observing middleware never changes what a generation answers: it reads and writes the span or the logger, and hands the call's result on as it came.
-- `./formatting` never imports `ai`: a consumer cleaning text installs no AI SDK.
+Then run `npm run docs`. It writes the row in [Lint rules](../reference/lint-rules.md), where each finding
+sends its reader. Never edit that table by hand.
 
-## Related
+`lint/self/` belongs to this repository alone: it holds the code that writes the table.
 
-- [Architecture](../concepts/architecture.md): the blocks these files implement.
-- [Test](test.md): how a change to one of them is proven.
+## The list of names
+
+`toSentenceCase` keeps thousands of names, such as GitHub. `npm run generate:terms` collects them from three
+cspell dictionaries, and drops any that English also uses as a common word.
+
+Run it when one of those dictionaries is upgraded. The result,
+`src/formatting/preserved-terms.generated.ts`, is committed, so a reviewer sees each name that comes or goes.
+
+## One file configures the tools
+
+[`studio.config.ts`](../../studio.config.ts) says what this package is, and holds each exception with its
+reason. `make fix` writes each tool's config from it, so never edit those by hand.
+
+## Next
+
+- [Test](test.md) shows how to prove your change against fake providers.
+- [Architecture](../concepts/architecture.md) explains how the layers fit together.

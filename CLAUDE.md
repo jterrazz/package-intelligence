@@ -15,15 +15,17 @@ The corpus is `docs/` + `README.md`, mapped by [`docs/README.md`](docs/README.md
 | OpenRouter and gateway providers                         | `docs/reference/providers.md`   |
 | agent, cost, logging, schema instruction, fallback       | `docs/reference/middleware.md`  |
 | the `intelligence()` preset and its rules                | `docs/reference/lint-rules.md`  |
+| the agent folder and its prompt file                     | `docs/concepts/agents.md`       |
+| `cleanAiText` and `toSentenceCase`                       | `docs/reference/formatting.md`  |
 
-The manual is cut by its reader's need (`guides/`, `concepts/`, `reference/`), the shape every repository of the ecosystem keeps, and `typescript check` refuses a tree that breaks it (the Docs (layout) pass).
+The manual is cut by its reader's need (`start/`, `guides/`, `concepts/`, `reference/`), the shape every repository of the ecosystem keeps, and `typescript check` refuses a tree that breaks it (the Docs (layout) pass).
 
 One Claude Code skill routes into this corpus: [`skills/package-intelligence/`](skills/package-intelligence/SKILL.md).
 
 ## Setup and commands
 
-The gestures (`make install`, which is `npm ci` and never a plain `npm install` that can rewrite the lockfile, then `make build`, `make lint`, `make fix`, `make test`, `make mutation`, `make check`) and what each runs are [Develop § The gestures](docs/guides/develop.md#the-gestures)'s.
+The gestures (`make install`, which is `npm ci` and never a plain `npm install` that can rewrite the lockfile, then `make build`, `make lint`, `make fix`, `make test`, `make mutation`, `make check`) and what each runs are [Develop § See it work](docs/guides/develop.md#see-it-work)'s.
 
 ## Standing rule
 
-A rule moves with its catalogue row, its module test, its lint spec and its section of `docs/reference/lint-rules.md` ([Develop § A lint rule](docs/guides/develop.md#a-lint-rule)). A new or changed export reaches `README.md`, the relevant `docs/` page and the `skills/package-intelligence/` skill in the same change ([Develop § What a change owes](docs/guides/develop.md#what-a-change-owes)).
+A rule moves with its catalogue row, its module test, its lint spec and its section of `docs/reference/lint-rules.md` ([Develop § A lint rule](docs/guides/develop.md#a-lint-rule)). A new or changed export reaches `README.md`, the relevant `docs/` page and the `skills/package-intelligence/` skill in the same change ([Develop § Three promises](docs/guides/develop.md#three-promises-a-change-keeps)).

@@ -1,81 +1,124 @@
 # Middleware
 
-`src/middleware/` holds four `LanguageModelMiddleware` factories a consumer wraps a model with through the AI SDK's `wrapLanguageModel`, and `src/model/` the fallback, the one wrapper that is a model. Three middleware observe a call (agent, cost, logging), and one changes what the model is asked: schema instruction. `createIntelligence` composes the agent, cost, logging and fallback pieces itself ([Architecture](../concepts/architecture.md#what-createintelligence-wires)); `createGatewayProvider` applies schema instruction to every model it returns ([Providers](providers.md#gateway)).
+Each layer around a model: its options, and exactly what it does. `createIntelligence` sets up the
+first four for you. Use them one by one when you build a model yourself.
 
-## Agent
+| Layer                                     | Does                             | Set up by                                |
+| ----------------------------------------- | -------------------------------- | ---------------------------------------- |
+| [Agent](#agent)                           | Names the trace                  | `createIntelligence`                     |
+| [Cost](#cost)                             | Writes the cost of a call        | `createIntelligence`                     |
+| [Logging](#logging)                       | Logs start, end and failure      | `createIntelligence`, given a `logger`   |
+| [Fallback](#fallback)                     | Switches to a spare model        | `createIntelligence`, given a `fallback` |
+| [Schema instruction](#schema-instruction) | Asks for JSON in the prompt      | The gateway provider                     |
+| [Second try](#structured-answers)         | Repeats a call with a bad answer | You                                      |
 
-```typescript
-import { createAgentMiddleware } from '@jterrazz/intelligence';
+A middleware goes around a model with the AI SDK's `wrapLanguageModel`:
+
+```ts
+import { createAgentMiddleware, createCostMiddleware } from '@jterrazz/intelligence';
 import { wrapLanguageModel } from 'ai';
 
 const model = wrapLanguageModel({
-    middleware: [createAgentMiddleware({ agentName: 'summarizer' })],
     model: provider.model('google/gemini-2.5-flash-lite'),
+    middleware: [
+        createAgentMiddleware({ agentName: 'summarizer' }),
+        createCostMiddleware({
+            pricing: { input: 0.1, output: 0.4 },
+        }),
+    ],
 });
 ```
 
-Renames the AI SDK's inference span after the agent and sets `gen_ai.agent.name` on it, from inside the provider call, where the AI SDK keeps that span active. Without it the span is named after the model, and the agent is named only on the parent `invoke_agent` span, which a reader of the inference span alone cannot see. With no span active, as when no OpenTelemetry SDK is registered, it does nothing.
+## Agent
+
+`createAgentMiddleware({ agentName })` renames the span of the model call after your agent, and sets
+`gen_ai.agent.name` on it. A span is one timed step of a trace. Without OpenTelemetry in your app, it
+does nothing.
 
 ## Cost
 
-```typescript
-import { createCostMiddleware } from '@jterrazz/intelligence';
+`createCostMiddleware({ pricing })` writes `gen_ai.usage.cost`, in US dollars, on the same span. It
+takes the first source that answers:
 
-const middleware = createCostMiddleware({ pricing: { input: 0.1, output: 0.4 } });
-```
+1. **What the provider charged**, when it is above zero. OpenRouter reports it.
+2. **An estimate from `pricing`**, in dollars per million tokens. At 3 in and 15 out, 10 tokens each
+   way cost `(10 × 3 + 10 × 15) / 1,000,000`, or `0.00018`.
+3. **Nothing.** No attribute is written, so a collector that knows the price can fill it.
 
-Writes the generation's cost in USD as `gen_ai.usage.cost` on the inference span. The middleware checks the following sources in order.
+The estimate counts all tokens at one price. It ignores cache discounts and volume tiers. If your
+collector handles those, leave `pricing` out and let it work.
 
-1. the cost the provider reported, `providerMetadata.openrouter.usage.cost`, when it is a number above zero;
-2. else, with `pricing` (USD per million tokens), the usage priced: `(input × pricing.input + output × pricing.output) / 1 000 000`;
-3. otherwise the span has no cost attribute. A collector can estimate it if it knows the model's rates.
-
-The simple estimate uses total input and output tokens. It cannot distinguish cache reads, cache writes or volume tiers. A collector that handles those cases should only fill a missing cost. Supply a flat price for a model only when that approximation is intentional.
-
-A stream is costed on its `finish` part, which carries the usage: the span is taken when the call starts, since the AI SDK ends it with that part, outside the call's context.
+A stream is priced when it ends, since only its last part carries the token counts.
 
 ## Logging
 
-```typescript
-import { createLoggingMiddleware } from '@jterrazz/intelligence';
-
+```ts
 const middleware = createLoggingMiddleware({
-    include: { content: false, params: false, usage: true },
-    logger, // a LoggerPort of @jterrazz/telemetry
+    logger,
+    include: { params: false, content: false, usage: true },
 });
 ```
 
-| Event                                  | Level   | Carries                                                                                                               |
-| -------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
-| `ai.generate.start`, `ai.stream.start` | `debug` | the model id; the call's `params` under `include.params`                                                              |
-| `ai.generate.complete`                 | `debug` | the model id, `durationMs`, `finishReason`; `usage` unless `include.usage` is false; the text under `include.content` |
-| `ai.stream.complete`                   | `debug` | the model id, `durationMs`; the streamed text under `include.content`                                                 |
-| `ai.generate.error`, `ai.stream.error` | `error` | the model id, `durationMs`, the error's message; then the error is thrown on                                          |
+`logger` is a `LoggerPort` of [`@jterrazz/telemetry`](https://github.com/jterrazz/package-telemetry).
+The values above are the defaults.
 
-`params` and `content` are opt-in because they carry the prompt and the answer whole, which a caller may not want in its logs.
+| Event                                  | Level   | Carries                                                                   |
+| -------------------------------------- | ------- | ------------------------------------------------------------------------- |
+| `ai.generate.start`, `ai.stream.start` | `debug` | `model`, and `params` if included                                         |
+| `ai.generate.complete`                 | `debug` | `model`, `durationMs`, `finishReason`, `usage`, and `content` if included |
+| `ai.stream.complete`                   | `debug` | `model`, `durationMs`, and `content` if included                          |
+| `ai.generate.error`, `ai.stream.error` | `error` | `model`, `durationMs`, `error`. The error then reaches you                |
 
-## Schema instruction
-
-```typescript
-import { createSchemaInstructionMiddleware } from '@jterrazz/intelligence';
-```
-
-For a structured request (a `json` response format), it appends an instruction to the last user message: answer JSON only, with no prose and no fence, and, when the format carries a schema, the schema itself. The last user message rather than a system one, because a gateway fronting a CLI agent buries an injected system message under its own persona. A prompt with no user message gets one. The native `responseFormat` carries the [subset Claude accepts](https://platform.claude.com/docs/en/build-with-claude/structured-outputs). Objects are closed, alternatives use `anyOf`, and the prompt retains the full schema including array, number and string bounds. The SDK checks the answer against the original schema. A text request is left untouched.
-
-## Invalid output
-
-Wrap a side-effect-free structured call in `retryInvalidOutput(() => generateText(options))` to try once more when the SDK raises `NoObjectGeneratedError`. A second invalid answer fails the call. Transport errors and provider rejections follow the SDK's own retry policy.
+`params` holds the whole prompt and `content` the whole answer. They are off by default because your
+users' words may be in them. The model's reasoning is never logged as content.
 
 ## Fallback
 
-```typescript
-import { createFallbackModel } from '@jterrazz/intelligence';
-
-const model = createFallbackModel({ fallback, logger, primary });
+```ts
+const model = createFallbackModel({ primary, fallback, logger });
 ```
 
-A `LanguageModelV4` that sends each call to `primary`, and to `fallback` when the primary fails with an error the AI SDK marks retryable: an `APICallError` of status `408`, `409`, `429` or `>= 500`, or a network failure, which the providers' SDKs raise as an `APICallError` too. Every other error, a `400` among them, reaches the caller as thrown. Each switch is logged as `ai.fallback.triggered`, at `warn`, with both model ids and the primary's error message. It reports the primary's provider, model id and supported URLs as its own.
+A model that asks `primary`, then `fallback` if the first fails with something that may pass:
 
-## Related
+| The main model answers                  | Then                        |
+| --------------------------------------- | --------------------------- |
+| `408`, `409`, `429`, or `500` and above | The spare is asked, at once |
+| Nothing: the network failed             | The spare is asked, at once |
+| `400` or any other refusal              | The error reaches you       |
+| Nothing: you cancelled the call         | The error reaches you       |
 
-- [Providers](providers.md): the models these wrap.
+Each switch is logged at `warn` as `ai.fallback.triggered`, with `modelIds` and the first `error`. The
+model reports the main model's name as its own.
+
+It decides when the call starts. A stream that breaks halfway is not restarted on the spare, since
+you may already have shown its beginning.
+
+## Schema instruction
+
+`createSchemaInstructionMiddleware()` helps with gateways that ignore a request for JSON. On such a
+request, it adds to your last user message: answer in JSON only, with no prose and no fence, following
+this schema. A request for text is left as it is.
+
+It uses the user's message and not a system one, because a gateway in front of a command-line agent
+buries system messages under its own.
+
+The schema sent in the request's own field is simplified to
+[what Claude accepts](https://platform.claude.com/docs/en/build-with-claude/structured-outputs):
+closed objects, `anyOf` for alternatives, no bounds on lengths or numbers. The prompt keeps the full
+schema, and the AI SDK checks the answer against it.
+
+## Structured answers
+
+A model can still return an answer that does not fit your schema: one item where you asked for two. The
+AI SDK then throws `NoObjectGeneratedError`. To try once more:
+
+```ts
+import { retryInvalidOutput } from '@jterrazz/intelligence';
+
+const { output } = await retryInvalidOutput(() =>
+    generateText({ model, output: Output.object({ schema }), prompt }),
+);
+```
+
+A second bad answer fails. Any other error is not retried here. The whole function runs again, so put
+nothing in it that must happen once, such as a payment.

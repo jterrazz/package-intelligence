@@ -1,23 +1,35 @@
 # Lint rules
 
-The `intelligence()` preset holds a consumer's agent code to [the agent convention](../concepts/architecture.md#the-agent-convention). A repository on the `@jterrazz` toolchain lists it beside its other presets, and `typescript check` runs its rules with the rest of the Oxlint pass:
+Six rules that keep prompts, agents and model choices where [Agents and prompts](../concepts/agents.md) puts
+them. Here is each rule, and what it cannot see.
 
 ```ts
 // studio.config.ts
 import { intelligence } from '@jterrazz/intelligence/config';
-import { test } from '@jterrazz/test/config';
 import { defineConfig } from '@jterrazz/typescript/config';
 
 export default defineConfig({
     kind: 'api',
     platform: 'node',
-    presets: [test(), intelligence()],
+    presets: [intelligence()],
 });
 ```
 
-The preset registers the plugin `@jterrazz/intelligence/oxlint` and turns every rule on at `error`: there is no warn tier, since the toolchain judges a warning as it judges an error. A rule the project sets aside is written under `typescript.oxlint`, with its reason. Each finding teaches in four parts: `found`, `why`, `fix`, and a `read` that is the rule's row below.
+`npx typescript check` then runs them with your other checks. A finding explains itself:
 
-Each rule reads the file it lints and its path, never the project's settings: an agent folder is any `agents/<name>/` holding a `<name>.ts`, and the composition root is any file under a `composition/` folder. Where static reading cannot be sure, a rule catches the common slip rather than standing in for a type checker, and its row below says what it leaves out.
+```text
+model-choice.ts:1:30
+  intelligence(no-hardcoded-model-id)
+  found: "claude-3-5-sonnet-20241022" reads
+         as a model id written in the code
+  why:   A model id written in application code
+         changes only with a deploy
+  fix:   read it from configuration
+  read:  the row of the rule, below
+```
+
+All six are errors, because the toolchain treats a warning as one. To set a rule aside, write it under
+`typescript.oxlint` in the same file, with your reason.
 
 ## The rules
 
@@ -48,13 +60,18 @@ Each rule reads the file it lints and its path, never the project's settings: an
 
 ## What the rules leave out
 
-- `agent-class-shape` sees a class exported where it is declared (`export class`, `export default class`), never one exported by name afterwards (`export { ArticleComposer }`), which it reads as an agent file exporting no class.
-- `agent-prompt-sibling` reads the disk for a prompt's agent, so that half is met on a tree, never on a snippet.
-- `model-resolution-in-composition` does not resolve what `.model()` is called on: an unrelated literal `.model()` in a file importing the package is a known false positive. It knows a factory by its import from `@jterrazz/intelligence`, named, renamed or through a namespace: a same-named function of the file's own passes, and so does a factory a local module re-exports.
-- `no-hardcoded-model-id` knows the families `claude`, `deepseek`, `gemini`, `gpt`, `grok`, `llama`, `mistral` and the `o<digit>` series, bare or behind a provider prefix, and exempts a file named `*.config.*`, `*.test.*` or `*.spec.*`, or under a `config/` folder or a folder of the tests: `specs/`, `__tests__/`, `__setup__/` and the ground folders the toolchain names, `__expected__/`, `__fixtures__/`, `__requests__/` and `__seeds__/`.
-- `prompt-file-exports` reads the shape of each return, not its type: a call, a name, a member, a template, a concatenation and a string literal pass, and an `export { x }` of a name declared elsewhere is not judged.
+A rule reads a file and its path, never your settings or your types. When it cannot be sure, it stays
+quiet, except where noted.
 
-## Related
-
-- [Architecture § The agent convention](../concepts/architecture.md#the-agent-convention): the layout the rules hold.
-- [Develop § A lint rule](../guides/develop.md#a-lint-rule): the pieces a new rule moves with.
+- **`agent-class-shape`** sees `export class` and `export default class`. A class exported further down,
+  with `export { Summarizer }`, is reported as an agent file with no class.
+- **`agent-prompt-sibling`** looks on disk for the agent beside a prompt.
+- **`model-resolution-in-composition`** knows a factory by its import from `@jterrazz/intelligence`, even
+  renamed. It misses one your own module re-exports. And it can be wrong: in a file that imports this
+  package, any `.model('...')` with a literal name is reported, whatever it is called on.
+- **`no-hardcoded-model-id`** knows the families `claude`, `deepseek`, `gemini`, `gpt`, `grok`, `llama`,
+  `mistral` and `o1`, `o3` and the like, with or without a provider in front. It skips files named
+  `*.config.*`, `*.test.*` or `*.spec.*`, and the folders `config/`, `specs/`, `__tests__/`, `__setup__/`,
+  `__expected__/`, `__fixtures__/`, `__requests__/` and `__seeds__/`.
+- **`prompt-file-exports`** looks at the shape of what is returned, not its type. An `export { x }` of
+  something declared elsewhere is not judged.
