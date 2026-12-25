@@ -1,5 +1,8 @@
 # Agent brief: `@jterrazz/intelligence`
 
+**Read [the constitution](CONSTITUTION.md) first.** It says what the maintainer expects of this project, and it wins
+over the code and every other page. Never edit it: when a task goes against it, stop and ask.
+
 A thin composition layer over AI SDK v7: provider factories, cost/fallback/logging middleware, a config-driven factory, and the `intelligence()` preset mechanizing the agent/prompt convention. This file **routes**; it does not restate what the corpus already says.
 
 ## Where knowledge lives (route here first)
