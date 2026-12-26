@@ -67,9 +67,9 @@
     "devDependencies": {
         "@cspell/dict-companies": "^3.2.14",
         "@cspell/dict-software-terms": "^5.4.11",
-        "@jterrazz/documentation": "^1.2.0",
-        "@jterrazz/test": "^19.4.0",
-        "@jterrazz/typescript": "^13.1.0",
+        "@jterrazz/documentation": "^1.2.1",
+        "@jterrazz/test": "^19.5.0",
+        "@jterrazz/typescript": "^13.2.0",
         "@opentelemetry/context-async-hooks": "^3.2.0",
         "@opentelemetry/sdk-trace": "^3.2.0",
         "@types/node": "^24.19.5",
@@ -87,9 +87,6 @@
         }
     },
     "overrides": {
-        "dependency-cruiser": {
-            "semver": "^7.8.6"
-        },
         "typed-rest-client": {
             "qs": "^6.17.2"
         }
