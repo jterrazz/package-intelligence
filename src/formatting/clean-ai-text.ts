@@ -7,8 +7,11 @@ const ASCII_CTRL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/gu;
 const SPACE_LIKE_RE = /[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/gu;
 const MULTIPLE_SPACES_RE = / {2,}/gu;
 const CR_RE = /\r\n?/gu;
-const CITATION_RE = / *\(oaicite:\d+\)\{index=\d+\}/gu;
-const EM_DASH_SEPARATOR_RE = /\s*[—–―‒]\s*/gu;
+
+// hazard: retrying every suffix of a whitespace run is quadratic when no marker follows.
+const CITATION_RE = /(?<! ) *\(oaicite:\d+\)\{index=\d+\}/gu;
+// invariant: a previous dash may have consumed the space before the next one.
+const EM_DASH_SEPARATOR_RE = /(?:(?<!\s)\s+)?[—–―‒]\s*/gu;
 
 const TYPOGRAPHY_REPLACEMENTS: { pattern: RegExp; replacement: string }[] = [
     { pattern: /[\u2018\u2019\u201A]/gu, replacement: "'" },

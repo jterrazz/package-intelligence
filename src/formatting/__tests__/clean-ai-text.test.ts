@@ -5,7 +5,27 @@ import type { CleanAiTextOptions } from '../clean-ai-text.js';
 
 type Case = { expected: string; input: string; name: string; options?: CleanAiTextOptions };
 
+const PADDING = ' '.repeat(8192);
+
 const CASES: Case[] = [
+    {
+        expected: `A${PADDING}B\t\n .`,
+        input: `A${PADDING}B\t\n\u00A0${PADDING}(oaicite:12){index=34}.`,
+        name: 'removes only the ASCII spaces before a citation and keeps other padding',
+        options: { collapseSpaces: false },
+    },
+    {
+        expected: `A${PADDING}B, , , C`,
+        input: `A${PADDING}B\n\t— \n–‒\u1680C`,
+        name: 'replaces each adjacent dash even when a previous dash consumed its spacing',
+        options: { collapseSpaces: false },
+    },
+    {
+        expected: 'A (oaicite:1){index=} — B',
+        input: `A${PADDING}(oaicite:1){index=} — B`,
+        name: 'keeps an incomplete citation and a disabled dash while collapsing spaces',
+        options: { normalizeEmDashesToCommas: false },
+    },
     {
         expected: 'Text here',
         input: 'Text (oaicite:12){index=34} here',
