@@ -1,11 +1,12 @@
+import { createTracer } from '@jterrazz/telemetry';
 import { http, openai } from '@jterrazz/test/stubs';
 import { context, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import {
-    BasicTracerProvider,
     InMemorySpanExporter,
     SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
+    TracerProvider,
+} from '@opentelemetry/sdk-trace';
 import { generateText, streamText } from 'ai';
 import { describe, expect, test } from 'vitest';
 
@@ -38,7 +39,7 @@ const exporter = new InMemorySpanExporter();
 // invariant: the one file that registers a tracer, so every other spec runs on a host with none.
 context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
 trace.setGlobalTracerProvider(
-    new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] }),
+    new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] }),
 );
 
 function generationSpans(): GenerationSpan[] {
@@ -53,6 +54,20 @@ function generationSpans(): GenerationSpan[] {
         }));
     exporter.reset();
     return spans;
+}
+
+function ancestry(name: string): { names: string[]; traces: number } {
+    const spans = exporter.getFinishedSpans();
+    const names: string[] = [];
+    let span = spans.find((finished) => finished.name === name);
+    while (span !== undefined) {
+        const parent = span.parentSpanContext?.spanId;
+        names.push(span.name);
+        span = spans.find((finished) => finished.spanContext().spanId === parent);
+    }
+    const traces = new Set(spans.map((finished) => finished.spanContext().traceId)).size;
+    exporter.reset();
+    return { names, traces };
 }
 
 // outside: OpenRouter's answer carries the cost it charged in `usage.cost`, which `openai.reply()` does not write.
@@ -200,6 +215,31 @@ describe('telemetry', () => {
                 name: 'summarizer',
             },
         ]);
+    });
+
+    test('a generation joins the trace its caller opened with @jterrazz/telemetry', async () => {
+        // Given - a job traced by @jterrazz/telemetry, generating through an agent
+        const result = await integration
+            .intercept(http.post(GATEWAY_COMPLETIONS), openai.reply('Hello'))
+            .call(async () => {
+                const intelligence = createIntelligence({
+                    agents: { summarizer: { model: 'primary-model', provider: 'gateway' } },
+                    providers: PROVIDERS,
+                });
+                await createTracer({ namespace: 'jobs' }).span('digest', async () => {
+                    await generateText({
+                        model: intelligence.model('summarizer'),
+                        prompt: 'Say hello',
+                    });
+                });
+                return ancestry('summarizer');
+            });
+
+        // Then - one trace, from the generation up to the job, with no span left out
+        expect(result.value).toMatch({
+            names: ['summarizer', 'step 1', 'invoke_agent primary-model', 'jobs.digest'],
+            traces: 1,
+        });
     });
 
     test('a streamed generation is traced, costed and logged like a generated one', async () => {

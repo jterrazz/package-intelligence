@@ -83,6 +83,27 @@ Run it when one of those dictionaries is upgraded. The result,
 [`studio.config.ts`](../../studio.config.ts) says what this package is, and holds each exception with its
 reason. `make fix` writes each tool's config from it, so never edit those by hand.
 
+## Two versions are held above what a tool asks for
+
+`overrides` in `package.json` lifts `semver` and `qs`. The tools we use here still ask for a version with a
+known flaw. Remove a line once its tool has moved on:
+
+| Line                 | Remove it when                                                          |
+| -------------------- | ----------------------------------------------------------------------- |
+| `dependency-cruiser` | `@jterrazz/typescript` brings `dependency-cruiser` 18.8 or later        |
+| `typed-rest-client`  | Stryker, which runs the mutation, brings one that asks for a fixed `qs` |
+
+`npm audit` still names `minimatch` 10. Only version 11 fixes it, and Stryker asks for 10. It reads only this
+repository's own patterns, and none of it is in the published package.
+
+## Why the OpenTelemetry range stays wide
+
+An app that uses this package holds two copies of `@opentelemetry/api`: its own, and 1.9.1, which `@ai-sdk/otel`
+asks for exactly. They share one trace as long as no copy that reads it is newer than the copy that started it.
+
+So `package.json` accepts `^1.9.1`, and must not ask for more. With `^1.10.0`, an app that starts its traces
+with 1.9.1 keeps its spans, but loses the agent's name and the cost on each of them, and nothing warns it.
+
 ## Next
 
 - [Test](test.md) shows how to prove your change against fake providers.
