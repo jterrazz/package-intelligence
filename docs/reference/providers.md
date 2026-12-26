@@ -12,9 +12,13 @@ The two services this package can call, with every option and what each sends. U
 
 ```ts
 import { createOpenRouterProvider } from '@jterrazz/intelligence';
+import { generateText } from 'ai';
+
+const apiKey = process.env.OPENROUTER_API_KEY;
+if (!apiKey) throw new Error('Set OPENROUTER_API_KEY');
 
 const openrouter = createOpenRouterProvider({
-    apiKey: process.env.OPENROUTER_API_KEY ?? '',
+    apiKey,
     metadata: {
         application: 'my-app',
         website: 'https://example.com',
@@ -47,17 +51,24 @@ await generateText({
 
 ## Gateway
 
-For a proxy, a local server or a company gateway:
+For a gateway that requires its own key, check the key before creating the provider.
 
 ```ts
 import { createGatewayProvider } from '@jterrazz/intelligence';
 
+const apiKey = process.env.GATEWAY_KEY;
+if (!apiKey) throw new Error('Set GATEWAY_KEY');
+
 const gateway = createGatewayProvider({
     baseURL: 'https://gateway.example.com/v1',
-    apiKey: process.env.GATEWAY_KEY,
+    apiKey,
 });
 const model = gateway.model('some-model-id');
 ```
+
+For an anonymous gateway that accepts an empty bearer token, omit `apiKey`.
+An explicit `baseURL` keeps the provider from reading `OPENAI_API_KEY`.
+Use `createGatewayProvider({})` to read both settings from the environment.
 
 Each call is a `POST` to `<baseURL>/chat/completions`. It never uses OpenAI's newer Responses API,
 which most gateways do not have.
