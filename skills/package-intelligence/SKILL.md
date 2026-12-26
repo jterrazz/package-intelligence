@@ -13,11 +13,14 @@ Part of the @jterrazz ecosystem. A thin composition layer over AI SDK v7; the pu
 import { createIntelligence } from '@jterrazz/intelligence';
 import { generateText } from 'ai';
 
+const apiKey = process.env.OPENROUTER_API_KEY;
+if (!apiKey) throw new Error('Set OPENROUTER_API_KEY');
+
 const intelligence = createIntelligence({
     providers: {
         openrouter: {
             type: 'openrouter',
-            apiKey: process.env.OPENROUTER_API_KEY,
+            apiKey,
             metadata: { application: 'my-app', website: 'https://example.com' },
         },
     },
@@ -33,7 +36,6 @@ const intelligence = createIntelligence({
     pricing: {
         'openrouter/openai/gpt-4o-mini': { input: 0.15, output: 0.6 }, // USD/1M tokens
     },
-    logger, // LoggerPort from @jterrazz/telemetry, optional
 });
 
 const model = intelligence.model('summarizer');
@@ -45,9 +47,13 @@ Each agent has a `provider` (key into `providers`) and a `model` (technical mode
 ## Providers
 
 ```typescript
-import { createOpenRouterProvider, createGatewayProvider } from '@jterrazz/intelligence';
+import { createOpenRouterProvider } from '@jterrazz/intelligence';
+import { generateText } from 'ai';
 
-const openrouter = createOpenRouterProvider({ apiKey: process.env.OPENROUTER_API_KEY });
+const apiKey = process.env.OPENROUTER_API_KEY;
+if (!apiKey) throw new Error('Set OPENROUTER_API_KEY');
+
+const openrouter = createOpenRouterProvider({ apiKey });
 const model = openrouter.model('anthropic/claude-sonnet-4-20250514');
 
 // Reasoning/max-tokens are call-site providerOptions now, not provider-factory options:
@@ -59,11 +65,14 @@ await generateText({
 ```
 
 ```typescript
+import { createGatewayProvider } from '@jterrazz/intelligence';
+
+// This anonymous gateway accepts an empty bearer token.
 const proxy = createGatewayProvider({ baseURL: 'https://proxy.example.com/v1' });
 const model = proxy.model('some-model-id');
 ```
 
-Use `{ type: 'gateway' }` or `createGatewayProvider({})` with `OPENAI_BASE_URL` (including `/v1`) and `OPENAI_API_KEY`. To select another endpoint, pass `baseURL` and its own `apiKey` together. An explicit address alone keeps the environment key private.
+Use `createGatewayProvider({})` or `{ type: 'gateway' }` to read `OPENAI_BASE_URL` (including `/v1`) and `OPENAI_API_KEY`. An explicit `baseURL` prevents inheritance of the environment key. For an authenticated gateway, pass its own `apiKey` alongside the address. See `docs/reference/providers.md` in the package repository.
 
 `createGatewayProvider` targets `.chat()` (chat completions), not the Responses API, and every model is wrapped with the schema-instruction middleware (the JSON schema restated in the last user message, for a gateway that drops `response_format`) and `extractJsonMiddleware`, which strips the markdown fence a gateway may wrap JSON in.
 
