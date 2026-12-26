@@ -54,29 +54,29 @@
         "test": "vitest --run"
     },
     "dependencies": {
-        "@ai-sdk/openai": "^4.0.14",
-        "@ai-sdk/otel": "^1.0.31",
-        "@ai-sdk/provider": "^4.0.3",
-        "@jterrazz/telemetry": "^1.1.0",
-        "@openrouter/ai-sdk-provider": "^3.0.0",
+        "@ai-sdk/openai": "^4.0.134",
+        "@ai-sdk/otel": "^1.0.196",
+        "@ai-sdk/provider": "^4.0.40",
+        "@jterrazz/telemetry": "^2.0.0",
+        "@openrouter/ai-sdk-provider": "^3.1.0",
         "@opentelemetry/api": "^1.9.1",
         "dictionary-en": "^4.0.0",
         "dictionary-fr": "^3.0.0",
         "nspell": "^2.1.5"
     },
     "devDependencies": {
-        "@cspell/dict-companies": "^3.2.12",
-        "@cspell/dict-software-terms": "^5.2.4",
+        "@cspell/dict-companies": "^3.2.14",
+        "@cspell/dict-software-terms": "^5.4.11",
         "@jterrazz/documentation": "^1.2.0",
-        "@jterrazz/test": "^19.3.0",
-        "@jterrazz/typescript": "^13.0.0",
-        "@opentelemetry/context-async-hooks": "^2.12.0",
-        "@opentelemetry/sdk-trace-base": "^2.12.0",
-        "@types/node": "^26.1.1",
+        "@jterrazz/test": "^19.4.0",
+        "@jterrazz/typescript": "^13.1.0",
+        "@opentelemetry/context-async-hooks": "^3.2.0",
+        "@opentelemetry/sdk-trace": "^3.2.0",
+        "@types/node": "^24.19.5",
         "@types/nspell": "^2.1.6",
-        "ai": "^7.0.28",
-        "vitest": "^5.0.5",
-        "zod": "^4.6.5"
+        "ai": "^7.1.5",
+        "vitest": "^5.1.2",
+        "zod": "^4.6.7"
     },
     "peerDependencies": {
         "ai": ">=7.0.0"
@@ -84,6 +84,14 @@
     "peerDependenciesMeta": {
         "ai": {
             "optional": true
+        }
+    },
+    "overrides": {
+        "dependency-cruiser": {
+            "semver": "^7.8.6"
+        },
+        "typed-rest-client": {
+            "qs": "^6.17.2"
         }
     },
     "engines": {

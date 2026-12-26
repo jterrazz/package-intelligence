@@ -23,7 +23,7 @@ Start with the first. It holds:
 | ------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `intelligence/resolution.spec.ts`           | Each agent reaches its provider, with its model and key, and a wrong name is refused |
 | `intelligence/fallback.spec.ts`             | A `500`, a `429` or a dead network goes to the spare. A `400` does not               |
-| `intelligence/telemetry.spec.ts`            | The trace's name, the cost from each source, the logger's events                     |
+| `intelligence/telemetry.spec.ts`            | The trace's name and its caller, the cost from each source, the logger's events      |
 | `intelligence/structured-output.spec.ts`    | A gateway is told the schema, and its fenced JSON is read                            |
 | `intelligence/validation.spec.ts`           | A bad answer is tried once more, and only once                                       |
 | `schema-instruction/prompt.spec.ts`         | Where the instruction lands in each shape of prompt                                  |
