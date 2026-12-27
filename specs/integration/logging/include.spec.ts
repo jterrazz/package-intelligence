@@ -1,5 +1,7 @@
+import type { LanguageModelV4StreamPart } from '@ai-sdk/provider';
 import { http, openai } from '@jterrazz/test/stubs';
 import { generateText, streamText, wrapLanguageModel } from 'ai';
+import type { LanguageModelMiddleware } from 'ai';
 import { describe, expect, test } from 'vitest';
 
 import { createLoggingMiddleware, createOpenRouterProvider } from '../../../src/index.js';
@@ -18,6 +20,34 @@ function logged(include: NonNullable<LoggingMiddlewareOptions['include']>) {
         model: createOpenRouterProvider({ apiKey: 'router-key' }).model('anthropic/claude-sonnet'),
     });
     return { model, records };
+}
+
+function observeText(onRead: () => void): LanguageModelMiddleware {
+    return {
+        specificationVersion: 'v4',
+        wrapStream: async ({ doStream }) => {
+            const result = await doStream();
+            const observe = new TransformStream<
+                LanguageModelV4StreamPart,
+                LanguageModelV4StreamPart
+            >({
+                transform(part, controller) {
+                    if (part.type !== 'text-delta') {
+                        controller.enqueue(part);
+                        return;
+                    }
+                    controller.enqueue({
+                        ...part,
+                        get delta() {
+                            onRead();
+                            return part.delta;
+                        },
+                    });
+                },
+            });
+            return { ...result, stream: result.stream.pipeThrough(observe) };
+        },
+    };
 }
 
 describe('include', () => {
@@ -96,6 +126,39 @@ describe('include', () => {
 
         // Then - nothing on the start, the text alone on the completion
         expect(result.value).toMatch([null, 'Hello']);
+    });
+
+    test('a stream passes text through without reading it for the default log', async () => {
+        // Given - a provider whose text reports each read
+        const result = await still
+            .intercept(http.post(OPENROUTER_COMPLETIONS), openai.stream(['Hel', 'lo']))
+            .call(async () => {
+                const { logger } = recordingLogger();
+                let reads = 0;
+                const model = wrapLanguageModel({
+                    middleware: [
+                        createLoggingMiddleware({ logger }),
+                        observeText(() => {
+                            reads++;
+                        }),
+                    ],
+                    model: createOpenRouterProvider({ apiKey: 'router-key' }).model(
+                        'anthropic/claude-sonnet',
+                    ),
+                });
+
+                // When - the caller collects the parts before reading their text
+                const { stream } = await model.doStream({ prompt: [] });
+                const parts = await Array.fromAsync(stream);
+                const before = reads;
+                const text = parts
+                    .filter((part) => part.type === 'text-delta')
+                    .map((part) => part.delta);
+                return { before, reads, text };
+            });
+
+        // Then - only the caller read the two pieces
+        expect(result.value).toMatch({ before: 0, reads: 2, text: ['Hel', 'lo'] });
     });
 
     test('a stream logs the text it streamed when asked', async () => {
