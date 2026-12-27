@@ -1,7 +1,7 @@
 import { file } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { ToSentenceCaseOptions } from '../../../src/index.formatting.js';
+import type { SentenceCaseLanguage, ToSentenceCaseOptions } from '../../../src/index.formatting.js';
 import { toSentenceCase } from '../../../src/index.formatting.js';
 import { integration } from '../integration.specification.js';
 
@@ -164,5 +164,27 @@ describe('to-sentence-case', () => {
         // Then - the golden recorded for that row
         expect(result.value).toMatch(file(`./__expected__/${name}.txt`));
         expect(result.error.text).toBe('');
+    });
+
+    test('consults the dictionary only for words whose casing can change', async () => {
+        // Given - count language reads even when an earlier title warmed the dictionary
+        let reads = 0;
+        const languages: SentenceCaseLanguage[] = [];
+        Object.defineProperty(languages, 0, {
+            get() {
+                reads += 1;
+                return 'en';
+            },
+        });
+
+        // When - only Today needs a spelling decision
+        const result = await integration.call(() =>
+            toSentenceCase('Connecting GitHub to OpenAI. try GitHub Today', { languages }),
+        );
+
+        // Then - keep the connector, capitalize the sentence start and lower the common word
+        expect(result.value).toMatch('Connecting GitHub to OpenAI. Try GitHub today');
+        expect(result.error.text).toBe('');
+        expect(reads).toBe(1);
     });
 });
