@@ -63,7 +63,7 @@ function streamLogging(
             });
         },
         transform(part, controller) {
-            if (part.type === 'text-delta') {
+            if (include.content && part.type === 'text-delta') {
                 text += part.delta;
             }
             controller.enqueue(part);
