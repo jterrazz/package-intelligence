@@ -4,7 +4,9 @@ import { gunzipSync } from 'node:zlib';
 
 const SCRIPT_DIR = import.meta.dirname;
 const ROOT_DIR = path.resolve(SCRIPT_DIR, '..');
-const NODE_MODULES_DIR = path.join(ROOT_DIR, 'node_modules');
+const SOFTWARE = import.meta.resolve('@cspell/dict-software-terms');
+const COMPANIES = import.meta.resolve('@cspell/dict-companies');
+const DICTIONARY = import.meta.resolve('dictionary-en');
 const OUTPUT_PATH = path.join(ROOT_DIR, 'src/formatting/preserved-terms.data.ts');
 
 const CSPELL_FLAG_CHARS = /[!+*~]/u;
@@ -16,12 +18,12 @@ type Source = {
     readonly terms: readonly string[];
 };
 
-function readTextFile(relativePath: string): string {
-    return readFileSync(path.join(NODE_MODULES_DIR, relativePath), 'utf8');
+function readTextFile(file: URL): string {
+    return readFileSync(file, 'utf8');
 }
 
-function readGzipTextFile(relativePath: string): string {
-    const gz = readFileSync(path.join(NODE_MODULES_DIR, relativePath));
+function readGzipTextFile(file: URL): string {
+    const gz = readFileSync(file);
     return gunzipSync(gz).toString('utf8');
 }
 
@@ -43,7 +45,7 @@ function parseWordListCandidates(raw: string): string[] {
 
 // outside: a lowercase Hunspell headword marks a common word, and preserving a term that collides with one would capitalize the word too.
 function buildCommonWordSet(): Set<string> {
-    const raw = readTextFile('dictionary-en/index.dic');
+    const raw = readTextFile(new URL('index.dic', DICTIONARY));
     // outside: the first line of a Hunspell .dic is the word count, not a headword.
     const lines = raw.split('\n').slice(1);
     const common = new Set<string>();
@@ -62,21 +64,19 @@ function readSources(): Source[] {
             label: 'computing-acronyms.txt',
             rank: 0,
             terms: parseWordListCandidates(
-                readTextFile('@cspell/dict-software-terms/dict/computing-acronyms.txt'),
+                readTextFile(new URL('dict/computing-acronyms.txt', SOFTWARE)),
             ),
         },
         {
             label: 'companies.txt',
             rank: 1,
-            terms: parseWordListCandidates(
-                readTextFile('@cspell/dict-companies/dict/companies.txt'),
-            ),
+            terms: parseWordListCandidates(readTextFile(new URL('dict/companies.txt', COMPANIES))),
         },
         {
             label: 'softwareTerms.txt.gz',
             rank: 2,
             terms: parseWordListCandidates(
-                readGzipTextFile('@cspell/dict-software-terms/dict/softwareTerms.txt.gz'),
+                readGzipTextFile(new URL('dict/softwareTerms.txt.gz', SOFTWARE)),
             ),
         },
     ];

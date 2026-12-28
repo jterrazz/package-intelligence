@@ -12,16 +12,6 @@ export default defineConfig({
     ],
     docs: { public: true },
     typescript: {
-        knip: {
-            ignoreDependencies: {
-                '@cspell/dict-companies':
-                    'read from node_modules by the preserved-terms generator, never imported',
-                '@cspell/dict-software-terms':
-                    'read from node_modules by the preserved-terms generator, never imported',
-                'dictionary-en': 'toSentenceCase resolves its files at runtime, never imports them',
-                'dictionary-fr': 'toSentenceCase resolves its files at runtime, never imports them',
-            },
-        },
         roots: {
             scripts: 'the generator of the preserved-terms table `toSentenceCase` reads',
         },

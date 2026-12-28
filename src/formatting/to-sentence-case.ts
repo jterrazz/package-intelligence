@@ -1,6 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import nspell from 'nspell';
 
 import { GENERATED_PRESERVED_TERMS } from './preserved-terms.data.js';
@@ -15,9 +13,9 @@ const SENTENCE_END_PATTERN = /[.!?]/u;
 
 type Language = 'en' | 'fr';
 
-const DICTIONARY_PACKAGE: Record<Language, string> = {
-    en: 'dictionary-en',
-    fr: 'dictionary-fr',
+const DICTIONARY_ENTRY: Record<Language, () => string> = {
+    en: () => import.meta.resolve('dictionary-en'),
+    fr: () => import.meta.resolve('dictionary-fr'),
 };
 
 const DEFAULT_PRESERVED = new Map(
@@ -29,13 +27,10 @@ const DEFAULT_PRESERVED = new Map(
 
 const spellCheckers = new Map<Language, ReturnType<typeof nspell>>();
 
-const nodeRequire = createRequire(import.meta.url);
-
 function loadSpellChecker(language: Language): ReturnType<typeof nspell> {
-    const packageEntry = nodeRequire.resolve(DICTIONARY_PACKAGE[language]);
-    const packageDir = path.dirname(packageEntry);
-    const aff = readFileSync(path.join(packageDir, 'index.aff'));
-    const dic = readFileSync(path.join(packageDir, 'index.dic'));
+    const entry = DICTIONARY_ENTRY[language]();
+    const aff = readFileSync(new URL('index.aff', entry));
+    const dic = readFileSync(new URL('index.dic', entry));
     return nspell({ aff, dic });
 }
 
