@@ -9,6 +9,11 @@ const PADDING = ' '.repeat(8192);
 
 const CASES: Case[] = [
     {
+        expected: 'A\t\n\n\u0085B',
+        input: 'A\u0000\u0008\t\n\u000B\u000C\r\u000E\u001F\u007F\u0085B',
+        name: 'removes ASCII controls but preserves line breaks, tabs and non-ASCII controls',
+    },
+    {
         expected: `A${PADDING}B\t\n .`,
         input: `A${PADDING}B\t\n\u00A0${PADDING}(oaicite:12){index=34}.`,
         name: 'removes only the ASCII spaces before a citation and keeps other padding',

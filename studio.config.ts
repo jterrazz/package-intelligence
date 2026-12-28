@@ -22,20 +22,6 @@ export default defineConfig({
                 'dictionary-fr': 'toSentenceCase resolves its files at runtime, never imports them',
             },
         },
-        oxlint: {
-            overrides: [
-                {
-                    files: ['lint/consumer/rules/**/__tests__/**'],
-                    reason: "a rule test's case is TypeScript source the rule parses: a placeholder in it belongs to that source's template, not to a mistyped interpolation",
-                    rules: { 'no-template-curly-in-string': 'off' },
-                },
-                {
-                    files: ['src/formatting/preserved-terms.generated.ts'],
-                    reason: "one literal table the generator writes, whose length is the dictionaries', not code",
-                    rules: { 'max-lines': 'off' },
-                },
-            ],
-        },
         roots: {
             scripts: 'the generator of the preserved-terms table `toSentenceCase` reads',
         },

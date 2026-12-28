@@ -79,7 +79,7 @@ ruleTester().run('prompt-file-exports', promptFileExports, {
             name: 'an enum',
         },
         {
-            code: 'export default (v: string) => `Hello ${v}`;',
+            code: `export default (v: string) => \`Hello \${v}\`;`,
             errors: [{ column: 0, line: 1, messageId: 'defaultExport' }],
             filename: PROMPT_FILE,
             name: 'a default export',
@@ -97,7 +97,7 @@ ruleTester().run('prompt-file-exports', promptFileExports, {
             name: 'a non-function const',
         },
         {
-            code: 'export function buildPrompt(v: string): string { return `Hello ${v}`; }',
+            code: `export function buildPrompt(v: string): string { return \`Hello \${v}\`; }`,
             errors: [{ column: 0, line: 1, messageId: 'nonFunctionExport' }],
             filename: PROMPT_FILE,
             name: 'a function declaration',
@@ -109,7 +109,7 @@ ruleTester().run('prompt-file-exports', promptFileExports, {
             name: 'an arrow returning an object',
         },
         {
-            code: 'export const buildPrompt = (v: string) => { if (!v) return []; return `Hello ${v}`; };',
+            code: `export const buildPrompt = (v: string) => { if (!v) return []; return \`Hello \${v}\`; };`,
             errors: [{ column: 59, line: 1, messageId: 'nonStringReturn' }],
             filename: PROMPT_FILE,
             name: 'a block body mixing a non-string return',
@@ -117,7 +117,7 @@ ruleTester().run('prompt-file-exports', promptFileExports, {
     ],
     valid: [
         {
-            code: 'export const build = () => { function pad() { return 1; } const twice = function () { return 2; }; const half = () => { return 3; }; return `${pad()}${twice()}${half()}`; };',
+            code: `export const build = () => { function pad() { return 1; } const twice = function () { return 2; }; const half = () => { return 3; }; return \`\${pad()}\${twice()}\${half()}\`; };`,
             filename: PROMPT_FILE,
             name: 'a builder whose inner functions return numbers',
         },
@@ -167,12 +167,12 @@ ruleTester().run('prompt-file-exports', promptFileExports, {
             name: 'a file that is no prompt file',
         },
         {
-            code: 'export const buildPrompt = (v: string): string => `Hello ${v}`;',
+            code: `export const buildPrompt = (v: string): string => \`Hello \${v}\`;`,
             filename: PROMPT_FILE,
             name: 'the canonical builder',
         },
         {
-            code: "export const buildSection = (items: string[]): string => { if (items.length === 0) { return ''; } return `Items: ${items.join(', ')}`; };",
+            code: `export const buildSection = (items: string[]): string => { if (items.length === 0) { return ''; } return \`Items: \${items.join(', ')}\`; };`,
             filename: PROMPT_FILE,
             name: 'an early-return builder',
         },
@@ -182,7 +182,7 @@ ruleTester().run('prompt-file-exports', promptFileExports, {
             name: 'a builder delegating to another',
         },
         {
-            code: 'export interface Variables { word: string; }\nexport type Lang = "EN" | "FR";\nexport const buildPrompt = (v: Variables): string => `Word: ${v.word}`;',
+            code: `export interface Variables { word: string; }\nexport type Lang = "EN" | "FR";\nexport const buildPrompt = (v: Variables): string => \`Word: \${v.word}\`;`,
             filename: PROMPT_FILE,
             name: 'types and interfaces',
         },

@@ -111,7 +111,7 @@ ruleTester().run('model-resolution-in-composition', modelResolutionInComposition
             name: 'a private method named model',
         },
         {
-            code: "import { createIntelligence } from '@jterrazz/intelligence';\nconst m = i.model(`${name}`);",
+            code: `import { createIntelligence } from '@jterrazz/intelligence';\nconst m = i.model(\`\${name}\`);`,
             filename: OUTSIDE,
             name: 'a model named by a template with an expression',
         },

@@ -38,7 +38,7 @@ ruleTester().run('prose-in-prompt-files', proseInPromptFiles, {
             name: 'a line of four words',
         },
         {
-            code: 'const prompt = `${a}\nshort\n${b} — and then a whole sentence of prose`;',
+            code: `const prompt = \`\${a}\nshort\n\${b} — and then a whole sentence of prose\`;`,
             errors: [{ column: 15, line: 1, messageId: 'moveProse' }],
             filename: AGENT_FILE,
             name: 'prose in one piece of an interpolated literal',
@@ -76,7 +76,7 @@ ruleTester().run('prose-in-prompt-files', proseInPromptFiles, {
             name: 'prose in a helper under agents/',
         },
         {
-            code: 'const prompt = `Summarize this article about ${topic}.\nFocus on the key facts and events.\nKeep it neutral and factual.`;',
+            code: `const prompt = \`Summarize this article about \${topic}.\nFocus on the key facts and events.\nKeep it neutral and factual.\`;`,
             errors: [{ column: 15, line: 1, messageId: 'moveProse' }],
             filename: AGENT_FILE,
             name: 'prose around an interpolation',
@@ -134,12 +134,12 @@ ruleTester().run('prose-in-prompt-files', proseInPromptFiles, {
             name: 'prose in a test file under agents/',
         },
         {
-            code: 'const label = `Composing article for ${eventId}`;',
+            code: `const label = \`Composing article for \${eventId}\`;`,
             filename: AGENT_FILE,
             name: 'a single-line literal',
         },
         {
-            code: 'const json = `{\n  "id": ${id},\n  "ok": true\n}`;',
+            code: `const json = \`{\n  "id": \${id},\n  "ok": true\n}\`;`,
             filename: AGENT_FILE,
             name: 'multi-line data that is not prose',
         },
