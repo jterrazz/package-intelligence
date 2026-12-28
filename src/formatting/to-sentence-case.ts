@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import nspell from 'nspell';
 
-import { GENERATED_PRESERVED_TERMS } from './preserved-terms.generated.js';
+import { GENERATED_PRESERVED_TERMS } from './preserved-terms.data.js';
 
 const MANUAL_PRESERVED_TERMS = ['I', 'AI', 'OAuth'];
 

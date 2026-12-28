@@ -1,8 +1,7 @@
 const INVISIBLE_CHARS_RE =
     /[\u00AD\u180E\u200B-\u200C\u200E-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/gu;
 
-// oxlint-disable-next-line no-control-regex -- Intentionally matching control characters for sanitization
-const ASCII_CTRL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/gu;
+const ASCII_CTRL_RE = /[[\p{ASCII}&&\p{Control}]--[\t\n\r]]/gv;
 
 const SPACE_LIKE_RE = /[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/gu;
 const MULTIPLE_SPACES_RE = / {2,}/gu;

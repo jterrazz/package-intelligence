@@ -48,7 +48,7 @@
     "scripts": {
         "build": "typescript build",
         "docs": "npm run build && node .artifacts/dev/chapters.js",
-        "generate:terms": "node scripts/generate-preserved-terms.ts && oxfmt src/formatting/preserved-terms.generated.ts",
+        "generate:terms": "node scripts/generate-preserved-terms.ts && oxfmt src/formatting/preserved-terms.data.ts",
         "lint": "typescript check",
         "lint:fix": "typescript fix",
         "test": "vitest --run"

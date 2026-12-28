@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 const SCRIPT_DIR = import.meta.dirname;
 const ROOT_DIR = path.resolve(SCRIPT_DIR, '..');
 const NODE_MODULES_DIR = path.join(ROOT_DIR, 'node_modules');
-const OUTPUT_PATH = path.join(ROOT_DIR, 'src/formatting/preserved-terms.generated.ts');
+const OUTPUT_PATH = path.join(ROOT_DIR, 'src/formatting/preserved-terms.data.ts');
 
 const CSPELL_FLAG_CHARS = /[!+*~]/u;
 const VALID_TERM_PATTERN = /^[A-Za-z0-9&'.-]+$/u;

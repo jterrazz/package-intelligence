@@ -76,7 +76,7 @@ sends its reader. Never edit that table by hand.
 cspell dictionaries, and drops any that English also uses as a common word.
 
 Run it when one of those dictionaries is upgraded. The result,
-`src/formatting/preserved-terms.generated.ts`, is committed, so a reviewer sees each name that comes or goes.
+`src/formatting/preserved-terms.data.ts`, is committed, so a reviewer sees each name that comes or goes.
 
 ## One file configures the tools
 
