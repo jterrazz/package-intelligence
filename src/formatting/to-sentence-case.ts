@@ -95,7 +95,7 @@ function readsAsTitleCase(words: string[], options: ToSentenceCaseOptions): bool
 
 function caseUnconfirmed(token: string, languages: readonly Language[]): string {
     const lower = token.toLowerCase();
-    if (isKnownInAnyLanguage(lower, languages)) {
+    if (lower === token || isKnownInAnyLanguage(lower, languages)) {
         return lower;
     }
     const titleCased = token.charAt(0) + token.slice(1).toLowerCase();
