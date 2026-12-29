@@ -17,7 +17,7 @@ export type RuleContext = {
 
 export type Visitor = Record<string, (node: AstNode) => void>;
 
-export type LintRule = {
+type LintRule = {
     create: (context: RuleContext) => Visitor;
     meta: { docs: { name: string } };
 };
