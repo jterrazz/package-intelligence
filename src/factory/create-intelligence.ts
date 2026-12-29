@@ -51,10 +51,10 @@ function requireProviderConfig(
 
 export type { ProviderConfig };
 
-export type ModelRef = {
-    /** Key into `providers` */
+type ModelRef = {
+    /** invariant: The key must name an entry in `providers`. */
     provider: string;
-    /** Technical model id passed through to the provider as-is */
+    /** outside: The provider receives this model identifier unchanged. */
     model: string;
 };
 
